@@ -1,103 +1,114 @@
-import Image from "next/image";
+"use client";
+
+import React from "react";
+//import "../styles/globals.css";
+import { useState } from "react";
+import { UserModal } from "./components/UserModal";
+import { UserCard } from "./components/UserCard";
+import { SearchBar } from "./components/SearchBar";
+import { Filters } from "./components/Filters";
+import { mockData } from "./data/mockData";
+import { User } from "./types/types";
 
 export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+  const [users, setUsers] = useState<User[]>(mockData.mockUsers);
+  const [filtered, setFiltered] = useState<User[]>(mockData.mockUsers);
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+  return (
+    <main className="min-h-screen bg-background text-text">
+      <header className="sticky top-0 z-20 bg-surface border-b border-border backdrop-blur">
+        <h1 className="text-3xl text-blue-600">Test</h1>
+        <div className="container mx-auto py-4 flex justify-between items-center">
+          <div>
+            <h1 className="text-xl font-bold bg-gradient-to-r from-primary to-primaryHover bg-clip-text text-transparent">Hyperliquid Identity</h1>
+            <span className="text-sm text-textSecondary font-medium">.hl Dashboard</span>
+          </div>
+          <div>
+            {/* Wallet connect, Theme, etc., can go here */}
+          </div>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
+      </header>
+      <section className="text-center mt-10">
+        <h2 className="text-3xl font-bold mb-2 bg-gradient-to-r from-text to-textSecondary bg-clip-text text-transparent">Discover .hl Identities</h2>
+        <p className="text-lg text-textSecondary max-w-2xl mx-auto mb-8">
+          Explore the Hyperliquid community through verified identities, reputation scores, and achievement badges.
+        </p>
+        <SearchBar
+          users={users}
+          onSearch={setFiltered}
+          onUserSelect={setSelectedUser}
+        />
+      </section>
+      <section className="container mx-auto my-12">
+        <div className="grid sm:grid-cols-2 md:grid-cols-4 gap-8 mb-8">
+          <StatCard label="Total Users" value="1,337" />
+          <StatCard label="Total Volume" value="$2.4B" />
+          <StatCard label="Unique Badges" value="45" />
+          <StatCard label="Verified Users" value="98%" />
+        </div>
+        <div className="mb-6 flex justify-between items-center gap-4 flex-wrap">
+          <h3 className="text-2xl font-semibold">Community Members</h3>
+          <Filters users={users} onFilter={setFiltered} />
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
+          {filtered.map((user, idx) => (
+            <UserCard
+              key={user.hlName}
+              user={user}
+              onClick={() => setSelectedUser(user)}
+            />
+          ))}
+          {filtered.length === 0 && (
+            <div className="col-span-full text-center py-12">
+              <h3>No users found</h3>
+              <p>Try adjusting your search or filters</p>
+            </div>
+          )}
+        </div>
+      </section>
+      {selectedUser && (
+        <UserModal user={selectedUser} onClose={() => setSelectedUser(null)} />
+      )}
+      <footer className="bg-surface border-t border-border mt-16 py-8">
+        <div className="container mx-auto grid md:grid-cols-3 gap-8 mb-6">
+          <div>
+            <h4 className="text-lg font-semibold mb-2">Hyperliquid Identity</h4>
+            <p className="text-textSecondary">Showcasing the decentralized identity system for the Hyperliquid ecosystem.</p>
+          </div>
+          <h1 className="text-3xl text-blue-600">Test</h1>
+          <div>
+            <h4 className="text-lg font-semibold mb-2">Resources</h4>
+            <ul className="flex flex-col gap-2 text-textSecondary">
+              <li><a href="https://hyperliquid.xyz" target="_blank" rel="noopener">Hyperliquid</a></li>
+              <li><a href="https://docs.hyperliquid.xyz" target="_blank" rel="noopener">Documentation</a></li>
+              <li><a href="https://discord.gg/hyperliquid" target="_blank" rel="noopener">Discord</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4 className="text-lg font-semibold mb-2">Community</h4>
+            <ul className="flex flex-col gap-2 text-textSecondary">
+              <li><a href="https://twitter.com/hyperliquid_x" target="_blank" rel="noopener">Twitter</a></li>
+              <li><a href="https://github.com/hyperliquid-dex" target="_blank" rel="noopener">GitHub</a></li>
+              <li><a href="https://blog.hyperliquid.xyz" target="_blank" rel="noopener">Blog</a></li>
+            </ul>
+          </div>
+        </div>
+        <h1 className="text-3xl text-blue-600">Test</h1>
+        <div className="border-t border-border text-center text-textSecondary mt-4 pt-2 text-sm">
+          © 2024 Hyperliquid Identity Dashboard. Built for the community.
+        </div>
       </footer>
+    </main>
+  );
+}
+
+// Stat card for stats section
+function StatCard({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="bg-bg1 p-6 rounded-lg text-center border border-card transition-all">
+      <div className="text-2xl font-bold text-text mb-1">{value}</div>
+      <div className="text-sm text-textSecondary font-medium">{label}</div>
     </div>
   );
 }
