@@ -6,7 +6,8 @@ import { useState } from "react";
 import { UserModal } from "./components/UserModal";
 import { UserCard } from "./components/UserCard";
 import { SearchBar } from "./components/SearchBar";
-import { Filters } from "./components/Filters";
+import { WalletConnect } from "./components/WalletConnect";
+import { ThemeToggle } from "./components/ThemeToggle";
 import { mockData } from "./data/mockData";
 import { User } from "./types/types";
 
@@ -18,14 +19,14 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-background text-text">
       <header className="sticky top-0 z-20 bg-surface border-b border-border backdrop-blur">
-        <h1 className="text-3xl text-blue-600">Test</h1>
         <div className="container mx-auto py-4 flex justify-between items-center">
           <div>
             <h1 className="text-xl font-bold bg-gradient-to-r from-primary to-primaryHover bg-clip-text text-transparent">Hyperliquid Identity</h1>
             <span className="text-sm text-textSecondary font-medium">.hl Dashboard</span>
           </div>
-          <div>
-            {/* Wallet connect, Theme, etc., can go here */}
+          <div className="flex items-center gap-4">
+            <ThemeToggle />
+            <WalletConnect />
           </div>
         </div>
       </header>
@@ -42,14 +43,13 @@ export default function Home() {
       </section>
       <section className="container mx-auto my-12">
         <div className="grid sm:grid-cols-2 md:grid-cols-4 gap-8 mb-8">
-          <StatCard label="Total Users" value="1,337" />
-          <StatCard label="Total Volume" value="$2.4B" />
+          <StatCard label="Total Users" value={users.length.toString()} />
+          <StatCard label="Total Volume" value="$8.2B" />
           <StatCard label="Unique Badges" value="45" />
-          <StatCard label="Verified Users" value="98%" />
+          <StatCard label="Verified Users" value={`${Math.round((users.filter(u => u.verified).length / users.length) * 100)}%`} />
         </div>
-        <div className="mb-6 flex justify-between items-center gap-4 flex-wrap">
+        <div className="mb-6">
           <h3 className="text-2xl font-semibold">Community Members</h3>
-          <Filters users={users} onFilter={setFiltered} />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
           {filtered.map((user, idx) => (
@@ -76,7 +76,6 @@ export default function Home() {
             <h4 className="text-lg font-semibold mb-2">Hyperliquid Identity</h4>
             <p className="text-textSecondary">Showcasing the decentralized identity system for the Hyperliquid ecosystem.</p>
           </div>
-          <h1 className="text-3xl text-blue-600">Test</h1>
           <div>
             <h4 className="text-lg font-semibold mb-2">Resources</h4>
             <ul className="flex flex-col gap-2 text-textSecondary">
@@ -94,7 +93,6 @@ export default function Home() {
             </ul>
           </div>
         </div>
-        <h1 className="text-3xl text-blue-600">Test</h1>
         <div className="border-t border-border text-center text-textSecondary mt-4 pt-2 text-sm">
           © 2024 Hyperliquid Identity Dashboard. Built for the community.
         </div>

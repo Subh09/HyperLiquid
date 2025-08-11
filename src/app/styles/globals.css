@@ -1,4 +1,130 @@
 @import "tailwindcss";
 
+/* Dark theme (default) */
+:root {
+  --color-background: #0b0b0f;
+  --color-surface: #121218;
+  --color-text: #e5e7eb;
+  --color-text-secondary: #9ca3af;
+  --color-border: #1f2937;
+  --color-primary: #6366f1;
+  --color-primary-hover: #818cf8;
+  --color-bg1: #0f1115;
+  --color-card: #1f2430;
+}
+
+/* Light theme */
+.light {
+  --color-background: #ffffff;
+  --color-surface: #f8fafc;
+  --color-text: #1e293b;
+  --color-text-secondary: #64748b;
+  --color-border: #e2e8f0;
+  --color-primary: #6366f1;
+  --color-primary-hover: #4f46e5;
+  --color-bg1: #f1f5f9;
+  --color-card: #ffffff;
+}
+
+/* System theme detection */
+@media (prefers-color-scheme: light) {
+  :root:not(.dark) {
+    --color-background: #ffffff;
+    --color-surface: #f8fafc;
+    --color-text: #1e293b;
+    --color-text-secondary: #64748b;
+    --color-border: #e2e8f0;
+    --color-primary: #6366f1;
+    --color-primary-hover: #4f46e5;
+    --color-bg1: #f1f5f9;
+    --color-card: #ffffff;
+  }
+}
+
+/* Container defaults */
+@layer utilities {
+  .container {
+    margin-inline: auto;
+    padding-inline: 1rem;
+    max-width: 1200px;
+  }
+}
+
+/* Smooth theme transitions */
+* {
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-bg1);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-secondary);
+}
+
+/* Focus styles */
+*:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Selection styles */
+::selection {
+  background: var(--color-primary);
+  color: white;
+}
+
+/* Loading animations */
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.animate-pulse {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Gradient text support */
+.bg-gradient-to-r {
+  background-image: linear-gradient(to right, var(--tw-gradient-stops));
+}
+
+.from-primary {
+  --tw-gradient-from: var(--color-primary);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgba(99, 102, 241, 0));
+}
+
+.to-primaryHover {
+  --tw-gradient-to: var(--color-primary-hover);
+}
+
+/* Hover effects */
+.hover\:bg-primary\/20:hover {
+  background-color: color-mix(in srgb, var(--color-primary) 20%, transparent);
+}
+
+.hover\:border-primary\/50:hover {
+  border-color: color-mix(in srgb, var(--color-primary) 50%, transparent);
+}
+
+.hover\:shadow-primary\/25:hover {
+  box-shadow: 0 10px 15px -3px color-mix(in srgb, var(--color-primary) 25%, transparent);
+}
+
 
 

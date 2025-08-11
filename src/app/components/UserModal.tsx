@@ -1,100 +1,343 @@
 import React from "react";
 import { User } from "../types/types";
-import { getReputationLevel, formatNumber, formatDate, getTimeAgo } from "../utils/utils";
+import { cn } from "../utils/cn";
+import { X, ExternalLink, Star, TrendingUp, Users, Award, Activity } from "lucide-react";
 
-type Props = {
-  user: User | null;
+interface UserModalProps {
+  user: User;
   onClose: () => void;
-};
-export const UserModal: React.FC<Props> = ({ user, onClose }) => {
-  if (!user) return null;
-  const level = getReputationLevel(user.reputation.score);
+}
+
+export function UserModal({ user, onClose }: UserModalProps) {
+  const getReputationColor = (score: number) => {
+    if (score >= 8000) return "text-purple-400";
+    if (score >= 6000) return "text-orange-400";
+    if (score >= 4000) return "text-blue-400";
+    if (score >= 2000) return "text-green-400";
+    return "text-gray-400";
+  };
+
+  const getBadgeRarityColor = (rarity: string) => {
+    switch (rarity) {
+      case "legendary": return "bg-gradient-to-r from-yellow-400 to-orange-500";
+      case "epic": return "bg-gradient-to-r from-purple-400 to-pink-500";
+      case "rare": return "bg-gradient-to-r from-blue-400 to-cyan-500";
+      default: return "bg-gray-500";
+    }
+  };
+
+  const getCategoryIcon = (category: string) => {
+    switch (category) {
+      case "trading": return "📈";
+      case "community": return "👥";
+      case "achievement": return "🏆";
+      case "governance": return "🗳️";
+      default: return "🎯";
+    }
+  };
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString("en-US", { 
+      year: "numeric",
+      month: "long", 
+      day: "numeric"
+    });
+  };
+
+  const formatRelativeTime = (dateString: string) => {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffInDays = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24));
+    
+    if (diffInDays === 0) return "Today";
+    if (diffInDays === 1) return "Yesterday";
+    if (diffInDays < 7) return `${diffInDays} days ago`;
+    if (diffInDays < 30) return `${Math.floor(diffInDays / 7)} weeks ago`;
+    if (diffInDays < 365) return `${Math.floor(diffInDays / 30)} months ago`;
+    return `${Math.floor(diffInDays / 365)} years ago`;
+  };
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60 backdrop-blur-sm">
-      <div className="bg-surface rounded-lg border border-border shadow-2xl max-w-lg w-full max-h-[90vh] overflow-auto flex flex-col relative px-8 py-6">
-        <button
-          onClick={onClose}
-          className="absolute top-2 right-2 text-xl text-textSecondary hover:text-primary"
-          aria-label="Close"
-        >
-          &times;
-        </button>
-        <h1 className="text-3xl text-blue-600">Test</h1>
-        <div className="flex gap-5 items-center border-b border-border pb-6">
-          <img src={user.avatar} alt={user.hlName} className="w-20 h-20 rounded-full border-2" />
-          <div>
-            <h3 className="flex items-center gap-2 text-xl font-semibold">
-              {user.hlName}{" "}
-              {user.verified && <span className="text-primary">✓</span>}
-            </h3>
-            <p className="font-mono text-sm text-textSecondary mb-2">{user.address}</p>
-            <div className="flex gap-4 text-sm text-textSecondary">
-              <span>Joined: {formatDate(user.joinDate)}</span>
-              <span>Last seen: {getTimeAgo(user.lastActive)}</span>
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div className="bg-surface border border-border rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+        {/* Header */}
+        <div className="flex items-center justify-between p-6 border-b border-border">
+          <div className="flex items-center gap-4">
+            <div className="w-16 h-16 bg-gradient-to-br from-primary to-primaryHover rounded-full flex items-center justify-center text-white text-3xl font-bold">
+              {user.avatar ? (
+                <img src={user.avatar} alt={user.hlName} className="w-full h-full rounded-full object-cover" />
+              ) : (
+                user.hlName.charAt(0).toUpperCase()
+              )}
             </div>
-          </div>
-        </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 py-6 border-b border-border">
-          <div className="text-center">
-            <div style={{ color: level.color }} className="text-lg font-semibold">{`Level ${user.reputation.level}`}</div>
-            <div className="text-sm text-textSecondary">{level.name}</div>
-          </div>
-          <div className="text-center">
-            <div className="text-lg font-semibold">{formatNumber(user.reputation.score)}</div>
-            <div className="text-sm text-textSecondary">Reputation</div>
-          </div>
-          <div className="text-center">
-            <div className="text-lg font-semibold">${formatNumber(user.reputation.tradingVolume)}</div>
-            <div className="text-sm text-textSecondary">Trading Volume</div>
-          </div>
-          <h1 className="text-3xl text-blue-600">Test</h1>
-          <div className="text-center">
-            <div className="text-lg font-semibold">{user.reputation.communityRating.toFixed(1)}/5</div>
-            <div className="text-sm text-textSecondary">Community Rating</div>
-          </div>
-        </div>
-        <div className="mt-6">
-          <h4 className="font-bold mb-3">Achievement Badges</h4>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {user.badges.map((badge) => (
-              <div key={badge.id} className="flex gap-3 p-3 bg-surface border rounded">
-                <span className="text-2xl">{badge.icon}</span>
-                <div>
-                  <div className={`font-semibold badge--${badge.rarity}`}>{badge.name}</div>
-                  <div className="text-sm text-textSecondary">{badge.description}</div>
+            <div>
+              <h2 className="text-3xl font-bold text-text">{user.hlName}</h2>
+              <div className="flex items-center gap-3 mt-1">
+                {user.rank && (
+                  <span className="bg-gradient-to-r from-primary to-primaryHover text-white px-3 py-1 rounded-full text-sm font-bold">
+                    Rank #{user.rank}
+                  </span>
+                )}
+                {user.verified && (
+                  <span className="bg-blue-500/20 text-blue-400 px-3 py-1 rounded-full text-sm font-medium">
+                    ✓ Verified
+                  </span>
+                )}
+                <div className="flex items-center gap-2">
+                  <div className={cn(
+                    "w-3 h-3 rounded-full",
+                    user.isOnline ? "bg-green-400 animate-pulse" : "bg-gray-400"
+                  )} />
+                  <span className="text-sm text-textSecondary">
+                    {user.isOnline ? "Online" : "Offline"}
+                  </span>
                 </div>
               </div>
-              
-            ))}
+            </div>
           </div>
+          <button
+            onClick={onClose}
+            className="p-2 hover:bg-bg1 rounded-lg transition-colors"
+            aria-label="Close modal"
+          >
+            <X className="w-6 h-6 text-textSecondary" />
+          </button>
         </div>
-        <h1 className="text-3xl text-blue-600">Test</h1>
-        <div className="mt-6">
-          <h4 className="font-bold mb-3">Social Connections</h4>
-          <div className="flex gap-2 flex-wrap">
-            {user.socialConnections.map((social) => (
-              <a
-                href={social.url || "#"}
-                className="px-3 py-2 rounded bg-secondary text-xs text-textSecondary"
-                target="_blank"
-                key={social.username}
-                rel="noopener noreferrer"
-              >
-                {social.platform === "Twitter" && "🐦"}
-                {social.platform === "Discord" && "💬"}
-                {social.platform === "Telegram" && "✈️"}
-                {social.platform === "YouTube" && "📺"}
-                {social.platform === "GitHub" && "🐙"}
-                <h1 className="text-3xl text-blue-600">Test</h1>
-                <span className="ml-1">
-                  {social.platform}: {social.username}
-                </span>
-                {social.verified && <span className="ml-1 text-primary">✓</span>}
-              </a>
-            ))}
+
+        <div className="p-6">
+          {/* Address and Join Info */}
+          <div className="mb-6">
+            <p className="text-textSecondary font-mono text-sm mb-2">
+              {user.address}
+            </p>
+            <div className="flex items-center gap-4 text-sm text-textSecondary">
+              <span>Joined {formatDate(user.joinDate)}</span>
+              <span>•</span>
+              <span>Last active {formatRelativeTime(user.lastActive)}</span>
+              <span>•</span>
+              <span>{user.reputation.daysActive} days active</span>
+            </div>
+          </div>
+
+          {/* Reputation Section */}
+          <div className="mb-8">
+            <h3 className="text-xl font-semibold text-text mb-4 flex items-center gap-2">
+              <Star className="w-5 h-5 text-yellow-400" />
+              Reputation & Stats
+            </h3>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="bg-bg1 rounded-lg p-4 text-center">
+                <div className={cn("text-2xl font-bold mb-1", getReputationColor(user.reputation.score))}>
+                  {user.reputation.score.toLocaleString()}
+                </div>
+                <div className="text-sm text-textSecondary">Reputation Score</div>
+              </div>
+              <div className="bg-bg1 rounded-lg p-4 text-center">
+                <div className="text-2xl font-bold text-text mb-1">
+                  {user.reputation.level}
+                </div>
+                <div className="text-sm text-textSecondary">Level</div>
+              </div>
+              <div className="bg-bg1 rounded-lg p-4 text-center">
+                <div className="text-2xl font-bold text-text mb-1">
+                  {user.reputation.communityRating.toFixed(1)}
+                </div>
+                <div className="text-sm text-textSecondary">Community Rating</div>
+              </div>
+              <div className="bg-bg1 rounded-lg p-4 text-center">
+                <div className="text-2xl font-bold text-text mb-1">
+                  {user.reputation.trustScore}
+                </div>
+                <div className="text-sm text-textSecondary">Trust Score</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Trading Metrics */}
+          <div className="mb-8">
+            <h3 className="text-xl font-semibold text-text mb-4 flex items-center gap-2">
+              <TrendingUp className="w-5 h-5 text-green-400" />
+              Trading Performance
+            </h3>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+              <div className="bg-bg1 rounded-lg p-4 text-center">
+                <div className="text-xl font-bold text-text mb-1">
+                  {user.tradingMetrics.totalVolume}
+                </div>
+                <div className="text-sm text-textSecondary">Total Volume</div>
+              </div>
+              <div className="bg-bg1 rounded-lg p-4 text-center">
+                <div className="text-xl font-bold text-text mb-1">
+                  {user.tradingMetrics.totalTrades.toLocaleString()}
+                </div>
+                <div className="text-sm text-textSecondary">Total Trades</div>
+              </div>
+              <div className="bg-bg1 rounded-lg p-4 text-center">
+                <div className={cn(
+                  "text-xl font-bold mb-1",
+                  user.tradingMetrics.pnl.startsWith("+") ? "text-green-400" : "text-red-400"
+                )}>
+                  {user.tradingMetrics.pnl}
+                </div>
+                <div className="text-sm text-textSecondary">Total PnL</div>
+              </div>
+              <div className="bg-bg1 rounded-lg p-4 text-center">
+                <div className="text-xl font-bold text-text mb-1">
+                  {user.tradingMetrics.winRate}%
+                </div>
+                <div className="text-sm text-textSecondary">Win Rate</div>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+              <div className="bg-bg1 rounded-lg p-4">
+                <div className="text-sm text-textSecondary mb-2">Average Position Size</div>
+                <div className="text-lg font-semibold text-text">{user.tradingMetrics.averagePositionSize}</div>
+              </div>
+              <div className="bg-bg1 rounded-lg p-4">
+                <div className="text-sm text-textSecondary mb-2">Longest Win Streak</div>
+                <div className="text-lg font-semibold text-green-400">{user.tradingMetrics.longestWinStreak}</div>
+              </div>
+              <div className="bg-bg1 rounded-lg p-4">
+                <div className="text-sm text-textSecondary mb-2">Longest Lose Streak</div>
+                <div className="text-lg font-semibold text-red-400">{user.tradingMetrics.longestLoseStreak}</div>
+              </div>
+            </div>
+            <div className="mt-4">
+              <div className="text-sm text-textSecondary mb-2">Favorite Markets</div>
+              <div className="flex flex-wrap gap-2">
+                {user.tradingMetrics.favoriteMarkets.map((market, index) => (
+                  <span key={index} className="bg-primary/20 text-primary px-3 py-1 rounded-full text-sm">
+                    {market}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Badges */}
+          <div className="mb-8">
+            <h3 className="text-xl font-semibold text-text mb-4 flex items-center gap-2">
+              <Award className="w-5 h-5 text-yellow-400" />
+              Badges ({user.badges.length})
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {user.badges.map((badge) => (
+                <div key={badge.id} className="bg-bg1 rounded-lg p-4 border border-border">
+                  <div className="flex items-start gap-3">
+                    <div className={cn(
+                      "w-12 h-12 rounded-full flex items-center justify-center text-white text-xl",
+                      getBadgeRarityColor(badge.rarity)
+                    )}>
+                      {badge.icon}
+                    </div>
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <h4 className="font-semibold text-text">{badge.name}</h4>
+                        <span className={cn(
+                          "px-2 py-1 rounded-full text-xs font-medium text-white",
+                          getBadgeRarityColor(badge.rarity)
+                        )}>
+                          {badge.rarity}
+                        </span>
+                      </div>
+                      <p className="text-sm text-textSecondary mb-2">{badge.description}</p>
+                      <div className="flex items-center gap-2 text-xs text-textSecondary">
+                        <span>{getCategoryIcon(badge.category)} {badge.category}</span>
+                        {badge.earnedAt && (
+                          <>
+                            <span>•</span>
+                            <span>Earned {formatDate(badge.earnedAt)}</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Social Connections */}
+          <div className="mb-8">
+            <h3 className="text-xl font-semibold text-text mb-4 flex items-center gap-2">
+              <Users className="w-5 h-5 text-blue-400" />
+              Social Connections
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {user.socialConnections.map((social, index) => (
+                <div key={index} className="bg-bg1 rounded-lg p-4 border border-border">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className={cn(
+                        "w-10 h-10 rounded-full flex items-center justify-center text-white",
+                        social.verified ? "bg-green-500" : "bg-gray-500"
+                      )}>
+                        {social.platform === "twitter" && "𝕏"}
+                        {social.platform === "discord" && "📱"}
+                        {social.platform === "github" && "🐙"}
+                        {social.platform === "telegram" && "📬"}
+                        {social.platform === "website" && "🌐"}
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium text-text capitalize">{social.platform}</span>
+                          {social.verified && (
+                            <span className="text-blue-400 text-sm">✓</span>
+                          )}
+                        </div>
+                        <p className="text-sm text-textSecondary">{social.username}</p>
+                        {social.followers && social.followers > 0 && (
+                          <p className="text-xs text-textSecondary">{social.followers.toLocaleString()} followers</p>
+                        )}
+                      </div>
+                    </div>
+                    {social.url && (
+                      <a
+                        href={social.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-2 hover:bg-surface rounded-lg transition-colors"
+                      >
+                        <ExternalLink className="w-4 h-4 text-textSecondary" />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Activity Timeline */}
+          <div>
+            <h3 className="text-xl font-semibold text-text mb-4 flex items-center gap-2">
+              <Activity className="w-5 h-5 text-purple-400" />
+              Recent Activity
+            </h3>
+            <div className="bg-bg1 rounded-lg p-4">
+              <div className="space-y-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-2 h-2 bg-green-400 rounded-full"></div>
+                  <span className="text-sm text-text">Earned {user.badges[0]?.name} badge</span>
+                  <span className="text-xs text-textSecondary ml-auto">
+                    {user.badges[0]?.earnedAt ? formatRelativeTime(user.badges[0].earnedAt) : "Recently"}
+                  </span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="w-2 h-2 bg-blue-400 rounded-full"></div>
+                  <span className="text-sm text-text">Completed {user.tradingMetrics.totalTrades} trades</span>
+                  <span className="text-xs text-textSecondary ml-auto">This month</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="w-2 h-2 bg-purple-400 rounded-full"></div>
+                  <span className="text-sm text-text">Reached reputation level {user.reputation.level}</span>
+                  <span className="text-xs text-textSecondary ml-auto">Recently</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </div>
   );
-};
+}
