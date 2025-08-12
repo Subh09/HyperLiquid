@@ -2,27 +2,12 @@
 import { MockData } from "../types/types";
 import { User } from "../types/types";
 
-export const mockData: MockData = {
-	mockUsers: [],
-	reputationLevels: [
-		{ level: 1, name: "Newcomer", minScore: 0, maxScore: 999, color: "#6b7280", icon: "🌱" },
-		{ level: 2, name: "Beginner", minScore: 1000, maxScore: 2499, color: "#10b981", icon: "🚀" },
-		{ level: 3, name: "Apprentice", minScore: 2500, maxScore: 3999, color: "#3b82f6", icon: "📚" },
-		{ level: 4, name: "Intermediate", minScore: 4000, maxScore: 5999, color: "#8b5cf6", icon: "⚡" },
-		{ level: 5, name: "Advanced", minScore: 6000, maxScore: 7999, color: "#f59e0b", icon: "🔥" },
-		{ level: 6, name: "Expert", minScore: 8000, maxScore: 9999, color: "#ef4444", icon: "💎" },
-		{ level: 7, name: "Master", minScore: 10000, maxScore: 14999, color: "#ec4899", icon: "👑" },
-		{ level: 8, name: "Grandmaster", minScore: 15000, maxScore: 19999, color: "#f97316", icon: "🌟" },
-		{ level: 9, name: "Legend", minScore: 20000, maxScore: 29999, color: "#a855f7", icon: "🏆" },
-		{ level: 10, name: "Mythic", minScore: 30000, maxScore: 999999, color: "#06b6d4", icon: "⚡" },
-	]
-};
-
+// First, define the mockUsers array
 export const mockUsers: User[] = [
   {
     hlName: "Alice.hl",
     address: "0x1234abcd5678efgh",
-    avatar: "/avatar1.png",
+    avatar: "/avatar1.svg",
     verified: true,
     reputation: {
       score: 8500,
@@ -86,7 +71,7 @@ export const mockUsers: User[] = [
   {
     hlName: "Bob.hl",
     address: "0x5678abcd1234efgh",
-    avatar: "/avatar2.png",
+    avatar: "/avatar2.svg",
     verified: false,
     reputation: {
       score: 4100,
@@ -140,7 +125,7 @@ export const mockUsers: User[] = [
   {
     hlName: "Charlie.hl",
     address: "0x9abc1234def5678",
-    avatar: "/avatar3.png",
+    avatar: "/avatar3.svg",
     verified: true,
     reputation: {
       score: 6700,
@@ -204,7 +189,7 @@ export const mockUsers: User[] = [
   {
     hlName: "Diana.hl",
     address: "0x4567abcd89ef1234",
-    avatar: "/avatar4.png",
+    avatar: "/avatar4.svg",
     verified: false,
     reputation: {
       score: 2300,
@@ -258,7 +243,7 @@ export const mockUsers: User[] = [
   {
     hlName: "Ethan.hl",
     address: "0xabcdef1234567890",
-    avatar: "/avatar5.png",
+    avatar: "/avatar5.svg",
     verified: true,
     reputation: {
       score: 9900,
@@ -322,5 +307,19 @@ export const mockUsers: User[] = [
   }
 ];
 
-// Update the mockData object
-mockData.mockUsers = mockUsers;
+// Now create the mockData object with the mockUsers already defined
+export const mockData: MockData = {
+	mockUsers: mockUsers,
+	reputationLevels: [
+		{ level: 1, name: "Newcomer", minScore: 0, maxScore: 999, color: "#6b7280", icon: "🌱" },
+		{ level: 2, name: "Beginner", minScore: 1000, maxScore: 2499, color: "#10b981", icon: "🚀" },
+		{ level: 3, name: "Apprentice", minScore: 2500, maxScore: 3999, color: "#3b82f6", icon: "📚" },
+		{ level: 4, name: "Intermediate", minScore: 4000, maxScore: 5999, color: "#8b5cf6", icon: "⚡" },
+		{ level: 5, name: "Advanced", minScore: 6000, maxScore: 7999, color: "#f59e0b", icon: "🔥" },
+		{ level: 6, name: "Expert", minScore: 8000, maxScore: 9999, color: "#ef4444", icon: "💎" },
+		{ level: 7, name: "Master", minScore: 10000, maxScore: 14999, color: "#ec4899", icon: "👑" },
+		{ level: 8, name: "Grandmaster", minScore: 15000, maxScore: 19999, color: "#f97316", icon: "🌟" },
+		{ level: 9, name: "Legend", minScore: 20000, maxScore: 29999, color: "#a855f7", icon: "🏆" },
+		{ level: 10, name: "Mythic", minScore: 30000, maxScore: 999999, color: "#06b6d4", icon: "⚡" },
+	]
+};

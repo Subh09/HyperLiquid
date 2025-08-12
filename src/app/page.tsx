@@ -1,8 +1,7 @@
 "use client";
 
 import React from "react";
-//import "../styles/globals.css";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { UserModal } from "./components/UserModal";
 import { UserCard } from "./components/UserCard";
 import { SearchBar } from "./components/SearchBar";
@@ -12,9 +11,17 @@ import { mockData } from "./data/mockData";
 import { User } from "./types/types";
 
 export default function Home() {
-  const [users, setUsers] = useState<User[]>(mockData.mockUsers);
-  const [filtered, setFiltered] = useState<User[]>(mockData.mockUsers);
+  const [users, setUsers] = useState<User[]>([]);
+  const [filtered, setFiltered] = useState<User[]>([]);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
+
+  // Ensure mock data is loaded
+  useEffect(() => {
+    if (mockData.mockUsers.length > 0) {
+      setUsers(mockData.mockUsers);
+      setFiltered(mockData.mockUsers);
+    }
+  }, []);
 
   return (
     <main className="min-h-screen bg-background text-text">
@@ -46,7 +53,7 @@ export default function Home() {
           <StatCard label="Total Users" value={users.length.toString()} />
           <StatCard label="Total Volume" value="$8.2B" />
           <StatCard label="Unique Badges" value="45" />
-          <StatCard label="Verified Users" value={`${Math.round((users.filter(u => u.verified).length / users.length) * 100)}%`} />
+          <StatCard label="Verified Users" value={`${users.length > 0 ? Math.round((users.filter(u => u.verified).length / users.length) * 100) : 0}%`} />
         </div>
         <div className="mb-6">
           <h3 className="text-2xl font-semibold">Community Members</h3>

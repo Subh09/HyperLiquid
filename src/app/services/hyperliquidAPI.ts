@@ -303,7 +303,7 @@ export class HyperliquidAPIService implements HyperliquidAPI {
       {
         hlName: "alice.hl",
         address: "0x1234abcd5678efgh",
-        avatar: "/avatar1.png",
+        avatar: "/avatar1.svg",
         verified: true,
         reputation: {
           score: 8500,

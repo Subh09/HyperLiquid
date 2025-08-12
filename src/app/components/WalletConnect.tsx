@@ -2,7 +2,6 @@ import React, { useState, useEffect } from "react";
 import { cn } from "../utils/cn";
 import { Wallet, X, CheckCircle, AlertCircle, Loader2, ExternalLink } from "lucide-react";
 import { hyperliquidAPI } from "../services/hyperliquidAPI";
-import "../types/ethereum";
 
 // Types for wallet connection
 type WalletProvider = 'metamask' | 'walletconnect' | 'coinbase';
