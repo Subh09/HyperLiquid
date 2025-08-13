@@ -1,7 +1,6 @@
 "use client";
 
-import React from "react";
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { UserModal } from "./components/UserModal";
 import { UserCard } from "./components/UserCard";
 import { SearchBar } from "./components/SearchBar";
@@ -59,7 +58,7 @@ export default function Home() {
           <h3 className="text-2xl font-semibold">Community Members</h3>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
-          {filtered.map((user, idx) => (
+          {filtered.map((user) => (
             <UserCard
               key={user.hlName}
               user={user}

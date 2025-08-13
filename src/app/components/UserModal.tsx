@@ -1,3 +1,4 @@
+'use client'
 import React from "react";
 import { User } from "../types/types";
 import { cn } from "../utils/cn";
@@ -59,7 +60,11 @@ export function UserModal({ user, onClose }: UserModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div
+      className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+    >
       <div className="bg-surface border border-border rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-border">
@@ -219,10 +224,10 @@ export function UserModal({ user, onClose }: UserModalProps) {
           <div className="mb-8">
             <h3 className="text-xl font-semibold text-text mb-4 flex items-center gap-2">
               <Award className="w-5 h-5 text-yellow-400" />
-              Badges ({user.badges.length})
+              Badges ({user.badges?.length ?? 0})
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {user.badges.map((badge) => (
+              {user.badges?.map((badge) => (
                 <div key={badge.id} className="bg-bg1 rounded-lg p-4 border border-border">
                   <div className="flex items-start gap-3">
                     <div className={cn(
@@ -265,7 +270,7 @@ export function UserModal({ user, onClose }: UserModalProps) {
               Social Connections
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {user.socialConnections.map((social, index) => (
+              {user.socialConnections?.map((social, index) => (
                 <div key={index} className="bg-bg1 rounded-lg p-4 border border-border">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
@@ -292,6 +297,7 @@ export function UserModal({ user, onClose }: UserModalProps) {
                         )}
                       </div>
                     </div>
+                    
                     {social.url && (
                       <a
                         href={social.url}
@@ -318,9 +324,9 @@ export function UserModal({ user, onClose }: UserModalProps) {
               <div className="space-y-3">
                 <div className="flex items-center gap-3">
                   <div className="w-2 h-2 bg-green-400 rounded-full"></div>
-                  <span className="text-sm text-text">Earned {user.badges[0]?.name} badge</span>
+                  <span className="text-sm text-text">Earned {user.badges?.[0]?.name ?? "a badge"}</span>
                   <span className="text-xs text-textSecondary ml-auto">
-                    {user.badges[0]?.earnedAt ? formatRelativeTime(user.badges[0].earnedAt) : "Recently"}
+                    {user.badges?.[0]?.earnedAt ? formatRelativeTime(user.badges[0].earnedAt) : "Recently"}
                   </span>
                 </div>
                 <div className="flex items-center gap-3">
@@ -340,4 +346,4 @@ export function UserModal({ user, onClose }: UserModalProps) {
       </div>
     </div>
   );
-}
+};

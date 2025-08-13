@@ -6,9 +6,26 @@ export class HyperliquidAPIService implements HyperliquidAPI {
   private wsConnection: WebSocket | null = null;
   private reconnectAttempts = 0;
   private maxReconnectAttempts = 5;
+  private apiKey?: string;
 
   constructor() {
+    // For HL Names, use internal Next.js API routes to keep the API key secret
     this.baseUrl = process.env.NEXT_PUBLIC_HYPERLIQUID_API_URL || 'https://api.hyperliquid.xyz';
+  }
+
+  // Client-side calls to HL Names go through our own API routes
+  private get namesApiBase() {
+    return '/api/hlnames';
+  }
+
+  private getHeaders(extra?: Record<string, string>) {
+    // Headers for external Hyperliquid endpoints (non-Names); Names routes use internal API and do not need x-api-key here
+    const headers: Record<string, string> = {
+      'Accept': 'application/json',
+      'User-Agent': 'Hyperliquid-Dashboard/1.0',
+      ...extra,
+    };
+    return headers;
   }
 
   // Initialize WebSocket connection for real-time updates
@@ -81,11 +98,8 @@ export class HyperliquidAPIService implements HyperliquidAPI {
   }> {
     try {
       // Real API call structure
-      const response = await fetch(`${this.baseUrl}/names?page=${page}&limit=${limit}`, {
-        headers: {
-          'Accept': 'application/json',
-          'User-Agent': 'Hyperliquid-Dashboard/1.0'
-        }
+      const response = await fetch(`${this.namesApiBase}/list?page=${page}\u0026limit=${limit}`, {
+        headers: { 'Accept': 'application/json' },
       });
 
       if (!response.ok) {
@@ -111,10 +125,7 @@ export class HyperliquidAPIService implements HyperliquidAPI {
   async getUserProfile(address: string): Promise<User | null> {
     try {
       const response = await fetch(`${this.baseUrl}/users/${address}`, {
-        headers: {
-          'Accept': 'application/json',
-          'User-Agent': 'Hyperliquid-Dashboard/1.0'
-        }
+        headers: this.getHeaders(),
       });
 
       if (!response.ok) {
@@ -144,10 +155,7 @@ export class HyperliquidAPIService implements HyperliquidAPI {
   }> {
     try {
       const response = await fetch(`${this.baseUrl}/trading/${address}/live`, {
-        headers: {
-          'Accept': 'application/json',
-          'User-Agent': 'Hyperliquid-Dashboard/1.0'
-        }
+        headers: this.getHeaders(),
       });
 
       if (!response.ok) {
@@ -173,10 +181,7 @@ export class HyperliquidAPIService implements HyperliquidAPI {
     try {
       const marketsParam = markets.join(',');
       const response = await fetch(`${this.baseUrl}/markets?symbols=${marketsParam}`, {
-        headers: {
-          'Accept': 'application/json',
-          'User-Agent': 'Hyperliquid-Dashboard/1.0'
-        }
+        headers: this.getHeaders(),
       });
 
       if (!response.ok) {
@@ -190,6 +195,21 @@ export class HyperliquidAPIService implements HyperliquidAPI {
     }
   }
 
+  // Get HL name details (namehash + Supabase) via secure server route
+  async getHLNameDetails(domain: string): Promise<{ found: boolean; nameHash?: string; details?: unknown; error?: string }> {
+    try {
+      const res = await fetch(`/api/hlnames/details?domain=${encodeURIComponent(domain)}`, {
+        headers: { Accept: 'application/json' },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+      return data;
+    } catch (e: any) {
+      console.error('Error fetching HL name details:', e);
+      return { found: false, error: e?.message || 'Failed to fetch details' };
+    }
+  }
+
   // Check .hl name availability with real-time validation
   async checkNameAvailability(name: string): Promise<{ 
     available: boolean; 
@@ -198,11 +218,8 @@ export class HyperliquidAPIService implements HyperliquidAPI {
     expiryDate?: string;
   }> {
     try {
-      const response = await fetch(`${this.baseUrl}/names/check?name=${encodeURIComponent(name)}`, {
-        headers: {
-          'Accept': 'application/json',
-          'User-Agent': 'Hyperliquid-Dashboard/1.0'
-        }
+      const response = await fetch(`${this.namesApiBase}/check?name=${encodeURIComponent(name)}`, {
+        headers: { 'Accept': 'application/json' },
       });
 
       if (!response.ok) {
@@ -224,13 +241,9 @@ export class HyperliquidAPIService implements HyperliquidAPI {
     estimatedGas?: string;
   }> {
     try {
-      const response = await fetch(`${this.baseUrl}/names/claim`, {
+      const response = await fetch(`${this.namesApiBase}/claim`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'User-Agent': 'Hyperliquid-Dashboard/1.0'
-        },
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
         body: JSON.stringify({
           name,
           address,

@@ -1,9 +1,10 @@
+"use client";
+
 import React, { useState, useEffect } from "react";
 import { cn } from "../utils/cn";
 import { Wallet, X, CheckCircle, AlertCircle, Loader2, ExternalLink } from "lucide-react";
 import { hyperliquidAPI } from "../services/hyperliquidAPI";
 
-// Types for wallet connection
 type WalletProvider = 'metamask' | 'walletconnect' | 'coinbase';
 type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error';
 type ClaimStatus = 'idle' | 'checking' | 'available' | 'unavailable' | 'claiming' | 'success' | 'error';
@@ -17,6 +18,10 @@ interface WalletState {
 }
 
 export function WalletConnect() {
+  // Avoid SSR/CSR mismatch by rendering only after mount for window-dependent UI
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
   // Wallet connection state
   const [walletState, setWalletState] = useState<WalletState>({
     address: null,
@@ -25,35 +30,40 @@ export function WalletConnect() {
     chainId: null,
     balance: null
   });
-  
+
   // Connection status
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('disconnected');
   const [connectionError, setConnectionError] = useState<string | null>(null);
-  
+
   // .hl name claiming state
   const [claimName, setClaimName] = useState<string>('');
   const [claimStatus, setClaimStatus] = useState<ClaimStatus>('idle');
   const [claimPrice, setClaimPrice] = useState<string>('');
   const [claimTxHash, setClaimTxHash] = useState<string>('');
   const [claimError, setClaimError] = useState<string | null>(null);
-  
+
   // UI state
   const [showClaimForm, setShowClaimForm] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
 
-  // Check if MetaMask is installed
-  const isMetaMaskInstalled = typeof window !== 'undefined' && typeof window.ethereum !== 'undefined';
-
-  // Check if wallet is already connected on mount
+  // Detect MetaMask after mount instead of at SSR time
+  const [isMetaMaskInstalled, setIsMetaMaskInstalled] = useState(false);
   useEffect(() => {
-    checkExistingConnection();
+    setIsMetaMaskInstalled(typeof window !== 'undefined' && typeof (window as any).ethereum !== 'undefined');
   }, []);
 
+  // Check if wallet is already connected on mount (after mounted)
+  useEffect(() => {
+    if (!mounted) return;
+    checkExistingConnection();
+    // eslint-disable-next-line
+  }, [mounted]);
+
   const checkExistingConnection = async () => {
-    if (isMetaMaskInstalled && window.ethereum?.selectedAddress) {
-      const address = window.ethereum.selectedAddress;
-      const chainId = parseInt(window.ethereum?.chainId || '1', 16);
-      
+    if (typeof window === 'undefined') return;
+    if ((window as any).ethereum?.selectedAddress) {
+      const address = (window as any).ethereum.selectedAddress as string;
+      const chainId = parseInt(((window as any).ethereum?.chainId || '1') as string, 16);
+
       setWalletState({
         address,
         provider: 'metamask',
@@ -62,11 +72,11 @@ export function WalletConnect() {
         balance: null
       });
       setConnectionStatus('connected');
-      
+
       // Get balance
       try {
-        if (window.ethereum) {
-          const balance = await window.ethereum.request({
+        if ((window as any).ethereum) {
+          const balance = await (window as any).ethereum.request({
             method: 'eth_getBalance',
             params: [address, 'latest']
           });
@@ -93,18 +103,14 @@ export function WalletConnect() {
       setConnectionStatus('connecting');
       setConnectionError(null);
 
-      // Request account access
-      if (!window.ethereum) {
-        throw new Error('MetaMask not available');
-      }
-      
-      const accounts = await window.ethereum.request({
+      if (!(window as any).ethereum) throw new Error('MetaMask not available');
+      const accounts: string[] = await (window as any).ethereum.request({
         method: 'eth_requestAccounts'
       });
 
       if (accounts.length > 0) {
         const address = accounts[0];
-        const chainId = parseInt(window.ethereum?.chainId || '1', 16);
+        const chainId = parseInt((((window as any).ethereum?.chainId) || '1') as string, 16);
 
         setWalletState({
           address,
@@ -117,8 +123,8 @@ export function WalletConnect() {
 
         // Get balance
         try {
-          if (window.ethereum) {
-            const balance = await window.ethereum.request({
+          if ((window as any).ethereum) {
+            const balance = await (window as any).ethereum.request({
               method: 'eth_getBalance',
               params: [address, 'latest']
             });
@@ -131,10 +137,10 @@ export function WalletConnect() {
           console.error('Error fetching balance:', error);
         }
 
-        // Listen for account changes
-        if (window.ethereum) {
-          window.ethereum.on('accountsChanged', handleAccountsChanged);
-          window.ethereum.on('chainChanged', handleChainChanged);
+        // Listen for account and chain changes
+        if ((window as any).ethereum) {
+          (window as any).ethereum.on('accountsChanged', handleAccountsChanged);
+          (window as any).ethereum.on('chainChanged', handleChainChanged);
         }
       }
     } catch (error: any) {
@@ -157,15 +163,15 @@ export function WalletConnect() {
   };
 
   // Handle chain changes
-  const handleChainChanged = (chainId: string) => {
-    window.location.reload();
+  const handleChainChanged = (_chainId: string) => {
+    if (typeof window !== 'undefined') window.location.reload();
   };
 
   // Disconnect wallet
   const disconnectWallet = () => {
-    if (walletState.provider === 'metamask' && isMetaMaskInstalled && window.ethereum) {
-      window.ethereum.removeListener('accountsChanged', handleAccountsChanged);
-      window.ethereum.removeListener('chainChanged', handleChainChanged);
+    if (walletState.provider === 'metamask' && isMetaMaskInstalled && (window as any).ethereum) {
+      (window as any).ethereum.removeListener('accountsChanged', handleAccountsChanged);
+      (window as any).ethereum.removeListener('chainChanged', handleChainChanged);
     }
 
     setWalletState({
@@ -185,6 +191,8 @@ export function WalletConnect() {
     setClaimError(null);
   };
 
+
+
   // Check .hl name availability
   const checkNameAvailability = async () => {
     if (!claimName.trim()) return;
@@ -194,7 +202,6 @@ export function WalletConnect() {
       setClaimError(null);
 
       const result = await hyperliquidAPI.checkNameAvailability(claimName.trim());
-      
       if (result.available) {
         setClaimStatus('available');
         setClaimPrice(result.price || 'Free');
@@ -277,169 +284,171 @@ export function WalletConnect() {
 
   return (
     <div className="relative">
-      {!walletState.isConnected ? (
-        // Connect Wallet Button
-        <div className="space-y-3">
-          <button
-            onClick={connectMetaMask}
-            disabled={connectionStatus === 'connecting'}
-            className={cn(
-              "flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-all duration-200",
-              "bg-primary hover:bg-primaryHover text-white shadow-sm",
-              "disabled:opacity-50 disabled:cursor-not-allowed"
+      {!mounted ? null : !walletState.isConnected ? (
+        <>
+          {/* Connect Wallet Button */}
+          <div className="space-y-3">
+            <button
+              onClick={connectMetaMask}
+              disabled={connectionStatus === 'connecting'}
+              className={cn(
+                "flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-all duration-200",
+                "bg-primary hover:bg-primaryHover text-white shadow-sm",
+                "disabled:opacity-50 disabled:cursor-not-allowed"
+              )}
+            >
+              {getStatusIcon()}
+              {connectionStatus === 'connecting' ? 'Connecting...' : 'Connect Wallet'}
+            </button>
+
+            {connectionError && (
+              <div className="text-sm text-red-400 bg-red-400/10 border border-red-400/20 rounded-lg p-3">
+                {connectionError}
+              </div>
             )}
-          >
-            {getStatusIcon()}
-            {connectionStatus === 'connecting' ? 'Connecting...' : 'Connect Wallet'}
-          </button>
 
-          {connectionError && (
-            <div className="text-sm text-red-400 bg-red-400/10 border border-red-400/20 rounded-lg p-3">
-              {connectionError}
-            </div>
-          )}
-
-          {!isMetaMaskInstalled && (
-            <div className="text-xs text-textSecondary text-center">
-              <a
-                href="https://metamask.io/download/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary hover:underline flex items-center gap-1 justify-center"
-              >
-                Install MetaMask
-                <ExternalLink className="w-3 h-3" />
-              </a>
-            </div>
-          )}
-        </div>
+            {!isMetaMaskInstalled && (
+              <div className="text-xs text-textSecondary text-center">
+                <a
+                  href="https://metamask.io/download/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary hover:underline flex items-center gap-1 justify-center"
+                >
+                  Install MetaMask
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+            )}
+          </div>
+        </>
       ) : (
-        // Connected Wallet State
-        <div className="space-y-3">
-          {/* Wallet Info */}
-          <div className="bg-bg1 border border-border rounded-lg p-3">
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-2">
-                {getStatusIcon()}
-                <span className="text-sm font-medium text-text">
-                  {walletState.provider === 'metamask' ? 'MetaMask' : 'Wallet'}
-                </span>
+        <>
+          {/* Connected Wallet State */}
+          <div className="space-y-3">
+            {/* Wallet Info */}
+            <div className="bg-bg1 border border-border rounded-lg p-3">
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2">
+                  {getStatusIcon()}
+                  <span className="text-sm font-medium text-text">
+                    {walletState.provider === 'metamask' ? 'MetaMask' : 'Wallet'}
+                  </span>
+                </div>
+                <button
+                  onClick={disconnectWallet}
+                  className="text-textSecondary hover:text-text transition-colors"
+                  title="Disconnect wallet"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-              <button
-                onClick={disconnectWallet}
-                className="text-textSecondary hover:text-text transition-colors"
-                title="Disconnect wallet"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            
-            <div className="space-y-1">
-              <div className="text-xs text-textSecondary">
-                Address: {formatAddress(walletState.address!)}
-              </div>
-              {walletState.balance && (
+              <div className="space-y-1">
                 <div className="text-xs text-textSecondary">
-                  Balance: {walletState.balance} ETH
+                  Address: {formatAddress(walletState.address!)}
                 </div>
-              )}
-              {walletState.chainId && (
-                <div className="text-xs text-textSecondary">
-                  Chain ID: {walletState.chainId}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* .hl Name Claiming */}
-          <div className="bg-bg1 border border-border rounded-lg p-3">
-            <div className="flex items-center justify-between mb-3">
-              <h4 className="text-sm font-medium text-text">Claim .hl Name</h4>
-              <button
-                onClick={() => setShowClaimForm(!showClaimForm)}
-                className="text-xs text-primary hover:text-primaryHover transition-colors"
-              >
-                {showClaimForm ? 'Hide' : 'Show'}
-              </button>
-            </div>
-
-            {showClaimForm && (
-              <div className="space-y-3">
-                <div>
-                  <input
-                    type="text"
-                    placeholder="Enter .hl name (e.g., myname)"
-                    value={claimName}
-                    onChange={(e) => setClaimName(e.target.value)}
-                    className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-sm text-text placeholder-textSecondary focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
-                  />
-                </div>
-
-                <div className="flex gap-2">
-                  <button
-                    onClick={checkNameAvailability}
-                    disabled={!claimName.trim() || claimStatus === 'checking'}
-                    className="flex-1 px-3 py-2 bg-surface border border-border rounded-lg text-sm text-text hover:bg-bg1 transition-colors disabled:opacity-50"
-                  >
-                    Check Availability
-                  </button>
-                </div>
-
-                {/* Availability Status */}
-                {claimStatus !== 'idle' && (
-                  <div className={cn(
-                    "flex items-center gap-2 p-2 rounded-lg text-sm",
-                    claimStatus === 'available' && "bg-green-400/10 border border-green-400/20",
-                    claimStatus === 'unavailable' && "bg-red-400/10 border border-red-400/20",
-                    claimStatus === 'error' && "bg-red-400/10 border border-red-400/20"
-                  )}>
-                    {getClaimStatusIcon()}
-                    <span className="text-text">
-                      {claimStatus === 'available' && `Available for ${claimPrice}`}
-                      {claimStatus === 'unavailable' && 'Name not available'}
-                      {claimStatus === 'error' && claimError}
-                    </span>
+                {walletState.balance && (
+                  <div className="text-xs text-textSecondary">
+                    Balance: {walletState.balance} ETH
                   </div>
                 )}
+                {walletState.chainId && (
+                  <div className="text-xs text-textSecondary">
+                    Chain ID: {walletState.chainId}
+                  </div>
+                )}
+              </div>
+            </div>
 
-                                 {/* Claim Button */}
-                 {claimStatus === 'available' && (
-                   <button
-                     onClick={handleClaimName}
-                     disabled={false}
-                     className="w-full px-3 py-2 bg-primary hover:bg-primaryHover text-white rounded-lg text-sm font-medium transition-colors disabled:opacity-50"
-                   >
-                     Claim Now
-                   </button>
-                 )}
+            {/* .hl Name Claiming */}
+            <div className="bg-bg1 border border-border rounded-lg p-3">
+              <div className="flex items-center justify-between mb-3">
+                <h4 className="text-sm font-medium text-text">Claim .hl Name</h4>
+                <button
+                  onClick={() => setShowClaimForm(!showClaimForm)}
+                  className="text-xs text-primary hover:text-primaryHover transition-colors"
+                >
+                  {showClaimForm ? 'Hide' : 'Show'}
+                </button>
+              </div>
 
-                {/* Success/Error Messages */}
-                {claimStatus === 'success' && (
-                  <div className="bg-green-400/10 border border-green-400/20 rounded-lg p-3 text-sm text-green-400">
-                    <div className="flex items-center gap-2 mb-2">
-                      <CheckCircle className="w-4 h-4" />
-                      <span className="font-medium">Name claimed successfully!</span>
+              {showClaimForm && (
+                <div className="space-y-3">
+                  <div>
+                    <input
+                      type="text"
+                      placeholder="Enter .hl name (e.g., myname)"
+                      value={claimName}
+                      onChange={(e) => setClaimName(e.target.value)}
+                      className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-sm text-text placeholder-textSecondary focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                    />
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={checkNameAvailability}
+                      disabled={!claimName.trim() || claimStatus === 'checking'}
+                      className="flex-1 px-3 py-2 bg-surface border border-border rounded-lg text-sm text-text hover:bg-bg1 transition-colors disabled:opacity-50"
+                    >
+                      Check Availability
+                    </button>
+                  </div>
+                  {/* Availability Status */}
+                  {claimStatus !== 'idle' && (
+                    <div className={cn(
+                      "flex items-center gap-2 p-2 rounded-lg text-sm",
+                      claimStatus === 'available' && "bg-green-400/10 border border-green-400/20",
+                      claimStatus === 'unavailable' && "bg-red-400/10 border border-red-400/20",
+                      claimStatus === 'error' && "bg-red-400/10 border border-red-400/20"
+                    )}>
+                      {getClaimStatusIcon()}
+                      <span className="text-text">
+                        {claimStatus === 'available' && `Available for ${claimPrice}`}
+                        {claimStatus === 'unavailable' && 'Name not available'}
+                        {claimStatus === 'error' && claimError}
+                      </span>
                     </div>
-                    {claimTxHash && (
-                      <div className="text-xs">
-                        Transaction: {claimTxHash}
+                  )}
+
+
+                  {/* Claim Button */}
+                  {claimStatus === 'available' && (
+                    <button
+                      onClick={handleClaimName}
+                      disabled={false}
+                      className="w-full px-3 py-2 bg-primary hover:bg-primaryHover text-white rounded-lg text-sm font-medium transition-colors disabled:opacity-50"
+                    >
+                      Claim Now
+                    </button>
+                  )}
+
+                  {/* Success/Error Messages */}
+                  {claimStatus === 'success' && (
+                    <div className="bg-green-400/10 border border-green-400/20 rounded-lg p-3 text-sm text-green-400">
+                      <div className="flex items-center gap-2 mb-2">
+                        <CheckCircle className="w-4 h-4" />
+                        <span className="font-medium">Name claimed successfully!</span>
                       </div>
-                    )}
-                  </div>
-                )}
-
-                {claimStatus === 'error' && claimError && (
-                  <div className="bg-red-400/10 border border-red-400/20 rounded-lg p-3 text-sm text-red-400">
-                    <div className="flex items-center gap-2">
-                      <AlertCircle className="w-4 h-4" />
-                      <span>{claimError}</span>
+                      {claimTxHash && (
+                        <div className="text-xs">
+                          Transaction: {claimTxHash}
+                        </div>
+                      )}
                     </div>
-                  </div>
-                )}
-              </div>
-            )}
+                  )}
+
+                  {claimStatus === 'error' && claimError && (
+                    <div className="bg-red-400/10 border border-red-400/20 rounded-lg p-3 text-sm text-red-400">
+                      <div className="flex items-center gap-2">
+                        <AlertCircle className="w-4 h-4" />
+                        <span>{claimError}</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        </>
       )}
     </div>
   );
