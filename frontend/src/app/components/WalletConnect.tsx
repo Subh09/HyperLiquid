@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { cn } from "../utils/cn";
-import { Wallet, X, CheckCircle, AlertCircle, Loader2, ExternalLink } from "lucide-react";
+import { Wallet, X, CheckCircle, AlertCircle, Loader2, ExternalLink, ChevronRight, Copy, LogOut, Settings, Shield, Activity } from "lucide-react";
 import { hyperliquidAPI } from "../services/hyperliquidAPI";
 
 type WalletProvider = 'metamask' | 'walletconnect' | 'coinbase';
@@ -44,6 +44,7 @@ export function WalletConnect() {
 
   // UI state
   const [showClaimForm, setShowClaimForm] = useState(false);
+  const [showSlidePanel, setShowSlidePanel] = useState(false);
 
   // Detect MetaMask after mount instead of at SSR time
   const [isMetaMaskInstalled, setIsMetaMaskInstalled] = useState(false);
@@ -189,9 +190,20 @@ export function WalletConnect() {
     setClaimPrice('');
     setClaimTxHash('');
     setClaimError(null);
+    setShowSlidePanel(false);
   };
 
-
+  // Copy address to clipboard
+  const copyAddress = async () => {
+    if (walletState.address) {
+      try {
+        await navigator.clipboard.writeText(walletState.address);
+        // You could add a toast notification here
+      } catch (error) {
+        console.error('Failed to copy address:', error);
+      }
+    }
+  };
 
   // Check .hl name availability
   const checkNameAvailability = async () => {
@@ -326,8 +338,11 @@ export function WalletConnect() {
         <>
           {/* Connected Wallet State */}
           <div className="space-y-3">
-            {/* Wallet Info */}
-            <div className="bg-bg1 border border-border rounded-lg p-3">
+            {/* Wallet Info - Clickable to open slide panel */}
+            <button
+              onClick={() => setShowSlidePanel(true)}
+              className="w-full bg-bg1 border border-border rounded-lg p-3 hover:bg-surface transition-colors text-left"
+            >
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
                   {getStatusIcon()}
@@ -335,13 +350,7 @@ export function WalletConnect() {
                     {walletState.provider === 'metamask' ? 'MetaMask' : 'Wallet'}
                   </span>
                 </div>
-                <button
-                  onClick={disconnectWallet}
-                  className="text-textSecondary hover:text-text transition-colors"
-                  title="Disconnect wallet"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                <ChevronRight className="w-4 h-4 text-textSecondary" />
               </div>
               <div className="space-y-1">
                 <div className="text-xs text-textSecondary">
@@ -358,94 +367,221 @@ export function WalletConnect() {
                   </div>
                 )}
               </div>
+            </button>
+          </div>
+        </>
+      )}
+
+      {/* Slide-out Panel */}
+      {showSlidePanel && (
+        <>
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50"
+            onClick={() => setShowSlidePanel(false)}
+          />
+
+          {/* Slide Panel */}
+          <div className={cn(
+            "fixed right-0 top-0 h-full w-96 max-w-[90vw] bg-surface border-l border-border shadow-2xl z-50 transform transition-transform duration-300 ease-in-out",
+            showSlidePanel ? "translate-x-0" : "translate-x-full"
+          )}>
+            {/* Panel Header */}
+            <div className="flex items-center justify-between p-6 border-b border-border">
+              <h2 className="text-xl font-bold text-text">Wallet Details</h2>
+              <button
+                onClick={() => setShowSlidePanel(false)}
+                className="p-2 hover:bg-bg1 rounded-lg transition-colors"
+              >
+                <X className="w-5 h-5 text-textSecondary" />
+              </button>
             </div>
 
-            {/* .hl Name Claiming */}
-            <div className="bg-bg1 border border-border rounded-lg p-3">
-              <div className="flex items-center justify-between mb-3">
-                <h4 className="text-sm font-medium text-text">Claim .hl Name</h4>
-                <button
-                  onClick={() => setShowClaimForm(!showClaimForm)}
-                  className="text-xs text-primary hover:text-primaryHover transition-colors"
-                >
-                  {showClaimForm ? 'Hide' : 'Show'}
-                </button>
+            {/* Panel Content */}
+            <div className="p-6 space-y-6 overflow-y-auto h-full">
+              {/* Wallet Status */}
+              <div className="bg-bg1 rounded-lg p-4">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="w-10 h-10 bg-green-500/20 rounded-full flex items-center justify-center">
+                    <CheckCircle className="w-5 h-5 text-green-400" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-text">Connected</h3>
+                    <p className="text-sm text-textSecondary">MetaMask</p>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-textSecondary">Status</span>
+                    <span className="text-sm font-medium text-green-400">Active</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-textSecondary">Network</span>
+                    <span className="text-sm font-medium text-text">
+                      {walletState.chainId === 1 ? 'Ethereum Mainnet' : `Chain ${walletState.chainId}`}
+                    </span>
+                  </div>
+                </div>
               </div>
 
-              {showClaimForm && (
-                <div className="space-y-3">
-                  <div>
-                    <input
-                      type="text"
-                      placeholder="Enter .hl name (e.g., myname)"
-                      value={claimName}
-                      onChange={(e) => setClaimName(e.target.value)}
-                      className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-sm text-text placeholder-textSecondary focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
-                    />
+              {/* Address Section */}
+              <div className="bg-bg1 rounded-lg p-4">
+                <h3 className="font-semibold text-text mb-3">Wallet Address</h3>
+                <div className="flex items-center gap-2 p-3 bg-surface border border-border rounded-lg">
+                  <span className="font-mono text-sm text-text flex-1 break-all">
+                    {walletState.address}
+                  </span>
+                  <button
+                    onClick={copyAddress}
+                    className="p-2 hover:bg-bg1 rounded-lg transition-colors"
+                    title="Copy address"
+                  >
+                    <Copy className="w-4 h-4 text-textSecondary" />
+                  </button>
+                </div>
+                <div className="flex gap-2 mt-3">
+                  <a
+                    href={`https://etherscan.io/address/${walletState.address}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2 text-sm text-primary hover:text-primaryHover transition-colors"
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                    View on Etherscan
+                  </a>
+                </div>
+              </div>
+
+              {/* Balance Section */}
+              {walletState.balance && (
+                <div className="bg-bg1 rounded-lg p-4">
+                  <h3 className="font-semibold text-text mb-3">Balance</h3>
+                  <div className="text-2xl font-bold text-text mb-2">
+                    {walletState.balance} ETH
                   </div>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={checkNameAvailability}
-                      disabled={!claimName.trim() || claimStatus === 'checking'}
-                      className="flex-1 px-3 py-2 bg-surface border border-border rounded-lg text-sm text-text hover:bg-bg1 transition-colors disabled:opacity-50"
-                    >
-                      Check Availability
-                    </button>
+                  <div className="text-sm text-textSecondary">
+                    ≈ ${(parseFloat(walletState.balance) * 2000).toFixed(2)} USD
                   </div>
-                  {/* Availability Status */}
-                  {claimStatus !== 'idle' && (
-                    <div className={cn(
-                      "flex items-center gap-2 p-2 rounded-lg text-sm",
-                      claimStatus === 'available' && "bg-green-400/10 border border-green-400/20",
-                      claimStatus === 'unavailable' && "bg-red-400/10 border border-red-400/20",
-                      claimStatus === 'error' && "bg-red-400/10 border border-red-400/20"
-                    )}>
-                      {getClaimStatusIcon()}
-                      <span className="text-text">
-                        {claimStatus === 'available' && `Available for ${claimPrice}`}
-                        {claimStatus === 'unavailable' && 'Name not available'}
-                        {claimStatus === 'error' && claimError}
-                      </span>
-                    </div>
-                  )}
-
-
-                  {/* Claim Button */}
-                  {claimStatus === 'available' && (
-                    <button
-                      onClick={handleClaimName}
-                      disabled={false}
-                      className="w-full px-3 py-2 bg-primary hover:bg-primaryHover text-white rounded-lg text-sm font-medium transition-colors disabled:opacity-50"
-                    >
-                      Claim Now
-                    </button>
-                  )}
-
-                  {/* Success/Error Messages */}
-                  {claimStatus === 'success' && (
-                    <div className="bg-green-400/10 border border-green-400/20 rounded-lg p-3 text-sm text-green-400">
-                      <div className="flex items-center gap-2 mb-2">
-                        <CheckCircle className="w-4 h-4" />
-                        <span className="font-medium">Name claimed successfully!</span>
-                      </div>
-                      {claimTxHash && (
-                        <div className="text-xs">
-                          Transaction: {claimTxHash}
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {claimStatus === 'error' && claimError && (
-                    <div className="bg-red-400/10 border border-red-400/20 rounded-lg p-3 text-sm text-red-400">
-                      <div className="flex items-center gap-2">
-                        <AlertCircle className="w-4 h-4" />
-                        <span>{claimError}</span>
-                      </div>
-                    </div>
-                  )}
                 </div>
               )}
+
+              {/* .hl Name Claiming */}
+              <div className="bg-bg1 rounded-lg p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="font-semibold text-text">Claim .hl Name</h3>
+                  <button
+                    onClick={() => setShowClaimForm(!showClaimForm)}
+                    className="text-sm text-primary hover:text-primaryHover transition-colors"
+                  >
+                    {showClaimForm ? 'Hide' : 'Show'}
+                  </button>
+                </div>
+
+                {showClaimForm && (
+                  <div className="space-y-3">
+                    <div>
+                      <input
+                        type="text"
+                        placeholder="Enter .hl name (e.g., myname)"
+                        value={claimName}
+                        onChange={(e) => setClaimName(e.target.value)}
+                        className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-sm text-text placeholder-textSecondary focus:outline-none focus:ring-2 focus:ring-primary/50"
+                      />
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={checkNameAvailability}
+                        disabled={!claimName.trim() || claimStatus === 'checking'}
+                        className="flex-1 px-3 py-2 bg-surface border border-border rounded-lg text-sm text-text hover:bg-bg1 transition-colors disabled:opacity-50"
+                      >
+                        Check Availability
+                      </button>
+                    </div>
+
+                    {/* Availability Status */}
+                    {claimStatus !== 'idle' && (
+                      <div className={cn(
+                        "flex items-center gap-2 p-2 rounded-lg text-sm",
+                        claimStatus === 'available' && "bg-green-400/10 border border-green-400/20",
+                        claimStatus === 'unavailable' && "bg-red-400/10 border border-red-400/20",
+                        claimStatus === 'error' && "bg-red-400/10 border border-red-400/20"
+                      )}>
+                        {getClaimStatusIcon()}
+                        <span className="text-text">
+                          {claimStatus === 'available' && `Available for ${claimPrice}`}
+                          {claimStatus === 'unavailable' && 'Name not available'}
+                          {claimStatus === 'error' && claimError}
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Claim Button */}
+                    {claimStatus === 'available' && (
+                      <button
+                        onClick={handleClaimName}
+                        disabled={false}
+                        className="w-full px-3 py-2 bg-primary hover:bg-primaryHover text-white rounded-lg text-sm font-medium transition-colors disabled:opacity-50"
+                      >
+                        Claim Now
+                      </button>
+                    )}
+
+                    {/* Success/Error Messages */}
+                    {claimStatus === 'success' && (
+                      <div className="bg-green-400/10 border border-green-400/20 rounded-lg p-3 text-sm text-green-400">
+                        <div className="flex items-center gap-2 mb-2">
+                          <CheckCircle className="w-4 h-4" />
+                          <span className="font-medium">Name claimed successfully!</span>
+                        </div>
+                        {claimTxHash && (
+                          <div className="text-xs">
+                            Transaction: {claimTxHash}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {claimStatus === 'error' && claimError && (
+                      <div className="bg-red-400/10 border border-red-400/20 rounded-lg p-3 text-sm text-red-400">
+                        <div className="flex items-center gap-2">
+                          <AlertCircle className="w-4 h-4" />
+                          <span>{claimError}</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Quick Actions */}
+              <div className="bg-bg1 rounded-lg p-4">
+                <h3 className="font-semibold text-text mb-3">Quick Actions</h3>
+                <div className="space-y-2">
+                  <button className="w-full flex items-center gap-3 p-3 text-left hover:bg-surface rounded-lg transition-colors">
+                    <Settings className="w-4 h-4 text-textSecondary" />
+                    <span className="text-sm text-text">Wallet Settings</span>
+                  </button>
+                  <button className="w-full flex items-center gap-3 p-3 text-left hover:bg-surface rounded-lg transition-colors">
+                    <Shield className="w-4 h-4 text-textSecondary" />
+                    <span className="text-sm text-text">Security</span>
+                  </button>
+                  <button className="w-full flex items-center gap-3 p-3 text-left hover:bg-surface rounded-lg transition-colors">
+                    <Activity className="w-4 h-4 text-textSecondary" />
+                    <span className="text-sm text-text">Activity</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Disconnect Button */}
+              <div className="pt-4 border-t border-border">
+                <button
+                  onClick={disconnectWallet}
+                  className="w-full flex items-center gap-3 p-3 text-left hover:bg-red-500/10 rounded-lg transition-colors text-red-400"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span className="text-sm">Disconnect Wallet</span>
+                </button>
+              </div>
             </div>
           </div>
         </>

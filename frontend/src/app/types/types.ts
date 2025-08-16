@@ -115,3 +115,40 @@ export type SearchFilters = {
   tradingVolume: string;
   sortBy: "reputation" | "volume" | "recent" | "name";
 };
+
+// New type for HL name API response
+export type HLNameResponse = {
+  name: string;
+  expiration: string;
+  namehash: string;
+  addresses: string;
+  controller: string;
+  owner: string;
+  primaryName: string | null;
+  createdAt: string;
+  isOnboarded: boolean;
+};
+
+// Enhanced User type that can work with both mock data and API data
+export type UserFromAPI = {
+  hlName: string;
+  address: string;
+  avatar?: string;
+  verified: boolean;
+  reputation: Reputation;
+  badges: Badge[];
+  socialConnections: SocialConnection[];
+  tradingMetrics: TradingMetrics;
+  joinDate: string;
+  lastActive: string;
+  isOnline: boolean;
+  rank?: number;
+  // Additional fields from API
+  expiration?: string;
+  namehash?: string;
+  controller?: string;
+  owner?: string;
+  primaryName?: string | null;
+  createdAt?: string;
+  isOnboarded?: boolean;
+};

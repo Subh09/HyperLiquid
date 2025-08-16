@@ -1,11 +1,11 @@
 'use client'
 import React from "react";
-import { User } from "../types/types";
+import { UserFromAPI } from "../types/types";
 import { cn } from "../utils/cn";
-import { X, ExternalLink, Star, TrendingUp, Users, Award, Activity } from "lucide-react";
+import { X, ExternalLink, Star, TrendingUp, Users, Award, Activity, Clock, Hash, UserCheck } from "lucide-react";
 
 interface UserModalProps {
-  user: User;
+  user: UserFromAPI;
   onClose: () => void;
 }
 
@@ -39,9 +39,9 @@ export function UserModal({ user, onClose }: UserModalProps) {
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString("en-US", { 
+    return date.toLocaleDateString("en-US", {
       year: "numeric",
-      month: "long", 
+      month: "long",
       day: "numeric"
     });
   };
@@ -50,13 +50,25 @@ export function UserModal({ user, onClose }: UserModalProps) {
     const date = new Date(dateString);
     const now = new Date();
     const diffInDays = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24));
-    
+
     if (diffInDays === 0) return "Today";
     if (diffInDays === 1) return "Yesterday";
     if (diffInDays < 7) return `${diffInDays} days ago`;
     if (diffInDays < 30) return `${Math.floor(diffInDays / 7)} weeks ago`;
     if (diffInDays < 365) return `${Math.floor(diffInDays / 30)} months ago`;
     return `${Math.floor(diffInDays / 365)} years ago`;
+  };
+
+  const formatExpiration = (expiration: string) => {
+    const expDate = new Date(parseInt(expiration));
+    const now = new Date();
+    const diffTime = expDate.getTime() - now.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+    if (diffDays < 0) return "Expired";
+    if (diffDays < 30) return `${diffDays} days`;
+    if (diffDays < 365) return `${Math.floor(diffDays / 30)} months`;
+    return `${Math.floor(diffDays / 365)} years`;
   };
 
   return (
@@ -124,6 +136,79 @@ export function UserModal({ user, onClose }: UserModalProps) {
               <span>{user.reputation.daysActive} days active</span>
             </div>
           </div>
+
+          {/* API-specific Information */}
+          {(user.expiration || user.namehash || user.controller || user.owner) && (
+            <div className="mb-8">
+              <h3 className="text-xl font-semibold text-text mb-4 flex items-center gap-2">
+                <Hash className="w-5 h-5 text-purple-400" />
+                Domain Information
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {user.expiration && (
+                  <div className="bg-bg1 rounded-lg p-4">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Clock className="w-4 h-4 text-textSecondary" />
+                      <span className="text-sm text-textSecondary">Expiration</span>
+                    </div>
+                    <div className="text-lg font-semibold text-text">
+                      {formatExpiration(user.expiration)}
+                    </div>
+                    <div className="text-xs text-textSecondary">
+                      {formatDate(user.expiration)}
+                    </div>
+                  </div>
+                )}
+                {user.namehash && (
+                  <div className="bg-bg1 rounded-lg p-4">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Hash className="w-4 h-4 text-textSecondary" />
+                      <span className="text-sm text-textSecondary">Namehash</span>
+                    </div>
+                    <div className="text-sm font-mono text-text break-all">
+                      {user.namehash}
+                    </div>
+                  </div>
+                )}
+                {user.controller && (
+                  <div className="bg-bg1 rounded-lg p-4">
+                    <div className="flex items-center gap-2 mb-2">
+                      <UserCheck className="w-4 h-4 text-textSecondary" />
+                      <span className="text-sm text-textSecondary">Controller</span>
+                    </div>
+                    <div className="text-sm font-mono text-text break-all">
+                      {user.controller.slice(0, 6)}...{user.controller.slice(-4)}
+                    </div>
+                  </div>
+                )}
+                {user.owner && (
+                  <div className="bg-bg1 rounded-lg p-4">
+                    <div className="flex items-center gap-2 mb-2">
+                      <UserCheck className="w-4 h-4 text-textSecondary" />
+                      <span className="text-sm text-textSecondary">Owner</span>
+                    </div>
+                    <div className="text-sm font-mono text-text break-all">
+                      {user.owner.slice(0, 6)}...{user.owner.slice(-4)}
+                    </div>
+                  </div>
+                )}
+                {user.isOnboarded !== undefined && (
+                  <div className="bg-bg1 rounded-lg p-4">
+                    <div className="flex items-center gap-2 mb-2">
+                      <UserCheck className="w-4 h-4 text-textSecondary" />
+                      <span className="text-sm text-textSecondary">Onboarding Status</span>
+                    </div>
+                    <div className={cn(
+                      "text-lg font-semibold",
+                      user.isOnboarded ? "text-green-400" : "text-yellow-400"
+                    )}>
+                      {user.isOnboarded ? "✓ Onboarded" : "Pending Onboarding"}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Reputation Section */}
           <div className="mb-8">
@@ -297,7 +382,7 @@ export function UserModal({ user, onClose }: UserModalProps) {
                         )}
                       </div>
                     </div>
-                    
+
                     {social.url && (
                       <a
                         href={social.url}

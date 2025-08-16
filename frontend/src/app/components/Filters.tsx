@@ -1,10 +1,10 @@
 import React from "react";
-import { ReputationLevel, User } from "../types/types";
+import { ReputationLevel, UserFromAPI } from "../types/types";
 import { mockData } from "../data/mockData";
 
 type Props = {
-  onFilter: (filtered: User[]) => void;
-  users: User[];
+  onFilter: (filtered: UserFromAPI[]) => void;
+  users: UserFromAPI[];
 };
 
 export const Filters: React.FC<Props> = ({ onFilter, users }) => {

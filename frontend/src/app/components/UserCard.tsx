@@ -1,185 +1,205 @@
-import React from "react";
-import { User } from "../types/types";
+import React, { useState } from "react";
+import { UserFromAPI } from "../types/types";
 import { cn } from "../utils/cn";
+import { ChevronDown, ExternalLink, Info } from "lucide-react";
 
 interface UserCardProps {
-  user: User;
+  user: UserFromAPI;
   onClick: () => void;
 }
 
 export function UserCard({ user, onClick }: UserCardProps) {
-  const getReputationColor = (score: number) => {
-    if (score >= 8000) return "text-purple-400";
-    if (score >= 6000) return "text-orange-400";
-    if (score >= 4000) return "text-blue-400";
-    if (score >= 2000) return "text-green-400";
-    return "text-gray-400";
+  const [expandedSections, setExpandedSections] = useState({
+    linkedAddresses: false,
+    textRecords: false
+  });
+
+  const toggleSection = (section: 'linkedAddresses' | 'textRecords') => {
+    setExpandedSections(prev => ({
+      ...prev,
+      [section]: !prev[section]
+    }));
   };
 
-  const getBadgeRarityColor = (rarity: string) => {
-    switch (rarity) {
-      case "legendary": return "bg-gradient-to-r from-yellow-400 to-orange-500";
-      case "epic": return "bg-gradient-to-r from-purple-400 to-pink-500";
-      case "rare": return "bg-gradient-to-r from-blue-400 to-cyan-500";
-      default: return "bg-gray-500";
-    }
-  };
-
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString("en-US", { 
-      month: "short", 
-      day: "numeric",
+  const formatExpiration = (expiration: string) => {
+    const expDate = new Date(parseInt(expiration));
+    return expDate.toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "2-digit",
       year: "numeric"
     });
   };
 
+  const getStatusColor = (isOnboarded: boolean) => {
+    return isOnboarded ? "text-green-400" : "text-orange-400";
+  };
+
+  const getStatusText = (isOnboarded: boolean) => {
+    return isOnboarded ? "Active" : "Registered";
+  };
+
   return (
-    <div 
-      className="bg-surface border border-border rounded-xl p-6 hover:border-primary/50 hover:shadow-lg hover:shadow-primary/10 transition-all duration-300 cursor-pointer group"
-      onClick={onClick}
-    >
-      {/* Header with rank and online status */}
-      <div className="flex justify-between items-start mb-4">
-        <div className="flex items-center gap-3">
-          {user.rank && (
-            <div className="flex items-center justify-center w-8 h-8 bg-gradient-to-r from-primary to-primaryHover rounded-full text-white text-sm font-bold">
-              #{user.rank}
+    <div className="bg-surface border border-border rounded-xl p-6 max-w-2xl mx-auto">
+      {/* Search Bar */}
+      <div className="relative mb-6">
+        <div className="relative">
+          <div className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-textSecondary">
+            🔍
+          </div>
+          <input
+            type="text"
+            placeholder="Search Name"
+            className="w-full pl-12 pr-12 py-3 bg-bg1 border border-border rounded-lg text-text placeholder-textSecondary focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"
+            readOnly
+            value={user.hlName}
+          />
+          <div className="absolute right-4 top-1/2 transform -translate-y-1/2 text-textSecondary">
+            /
+          </div>
+        </div>
+      </div>
+
+      {/* Main Name Card */}
+      <div className="bg-bg1 border border-border rounded-lg p-6 mb-6">
+        {/* Name and Status Row */}
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 bg-orange-400 rounded-full flex items-center justify-center">
+              <span className="text-white text-sm font-bold">•</span>
             </div>
-          )}
+            <div>
+              <h2 className="text-xl font-bold text-text">{user.hlName}</h2>
+              <div className="text-sm text-textSecondary">Status</div>
+            </div>
+          </div>
+          <div className="text-right">
+            <div className={cn("text-lg font-semibold", getStatusColor(user.isOnboarded))}>
+              {getStatusText(user.isOnboarded)}
+            </div>
+          </div>
+        </div>
+
+        {/* Owned By Row */}
+        <div className="flex items-center justify-between mb-6">
+          <div className="text-sm text-textSecondary">Owned By</div>
           <div className="flex items-center gap-2">
-            <div className={cn(
-              "w-3 h-3 rounded-full",
-              user.isOnline ? "bg-green-400 animate-pulse" : "bg-gray-400"
-            )} />
-            <span className="text-xs text-textSecondary">
-              {user.isOnline ? "Online" : "Offline"}
+            <span className="text-sm font-mono text-text">
+              {user.address.slice(0, 6)}...{user.address.slice(-4)}
+            </span>
+            <a
+              href={`https://etherscan.io/address/${user.address}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary hover:text-primaryHover transition-colors"
+            >
+              <ExternalLink className="w-4 h-4" />
+            </a>
+          </div>
+        </div>
+
+        {/* Name Details Section */}
+        <div className="space-y-4">
+          <h3 className="text-lg font-semibold text-text">Name Details</h3>
+
+          {/* Expiration */}
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-textSecondary">Expiration</span>
+            <span className="text-sm font-medium text-text">
+              {user.expiration ? formatExpiration(user.expiration) : "N/A"}
             </span>
           </div>
-        </div>
-        {user.verified && (
-          <div className="bg-blue-500/20 text-blue-400 px-2 py-1 rounded-full text-xs font-medium">
-            ✓ Verified
+
+          {/* Registration Note */}
+          <div className="text-sm text-textSecondary bg-bg1 border border-border rounded-lg p-3">
+            {user.isOnboarded
+              ? "This name is active and fully onboarded to the Hyperliquid ecosystem."
+              : "Someone else registered this name. You can register it if they don't renew it."
+            }
           </div>
-        )}
-      </div>
 
-      {/* Avatar and HL Name */}
-      <div className="flex items-center gap-4 mb-4">
-        <div className="w-16 h-16 bg-gradient-to-br from-primary to-primaryHover rounded-full flex items-center justify-center text-white text-2xl font-bold">
-          {user.avatar ? (
-            <img src={user.avatar} alt={user.hlName} className="w-full h-full rounded-full object-cover" />
-          ) : (
-            user.hlName.charAt(0).toUpperCase()
-          )}
-        </div>
-        <div>
-          <h3 className="text-xl font-bold text-text group-hover:text-primary transition-colors">
-            {user.hlName}
-          </h3>
-          <p className="text-sm text-textSecondary font-mono">
-            {user.address.slice(0, 6)}...{user.address.slice(-4)}
-          </p>
-        </div>
-      </div>
-
-      {/* Reputation Score */}
-      <div className="mb-4">
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-sm text-textSecondary">Reputation</span>
-          <span className={cn("text-lg font-bold", getReputationColor(user.reputation.score))}>
-            {user.reputation.score.toLocaleString()}
-          </span>
-        </div>
-        <div className="w-full bg-gray-700 rounded-full h-2">
-          <div 
-            className="bg-gradient-to-r from-primary to-primaryHover h-2 rounded-full transition-all duration-300"
-            style={{ width: `${Math.min((user.reputation.score / 10000) * 100, 100)}%` }}
-          />
-        </div>
-        <div className="flex justify-between text-xs text-textSecondary mt-1">
-          <span>Level {user.reputation.level}</span>
-          <span>{user.reputation.daysActive} days</span>
-        </div>
-      </div>
-
-      {/* Trading Metrics Preview */}
-      <div className="grid grid-cols-2 gap-3 mb-4">
-        <div className="bg-bg1 rounded-lg p-3 text-center">
-          <div className="text-lg font-bold text-text">{user.tradingMetrics.totalVolume}</div>
-          <div className="text-xs text-textSecondary">Volume</div>
-        </div>
-        <div className="bg-bg1 rounded-lg p-3 text-center">
-          <div className={cn(
-            "text-lg font-bold",
-            user.tradingMetrics.pnl.startsWith("+") ? "text-green-400" : "text-red-400"
-          )}>
-            {user.tradingMetrics.pnl}
+          {/* Resolved Address */}
+          <div className="space-y-2">
+            <span className="text-sm text-textSecondary">Resolved Address</span>
+            <div className="bg-bg1 border border-teal-400/30 rounded-lg p-3">
+              <span className="text-sm font-mono text-text break-all">
+                {user.address}
+              </span>
+            </div>
           </div>
-          <div className="text-xs text-textSecondary">PnL</div>
+
+          {/* Controller Address */}
+          <div className="space-y-2">
+            <span className="text-sm text-textSecondary">Controller Address</span>
+            <div className="bg-bg1 border border-teal-400/30 rounded-lg p-3">
+              <span className="text-sm font-mono text-text break-all">
+                {user.controller || user.address}
+              </span>
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Badges Preview */}
-      <div className="mb-4">
-        <div className="flex items-center gap-2 mb-2">
-          <span className="text-sm text-textSecondary">Badges ({user.badges.length})</span>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {user.badges.slice(0, 3).map((badge) => (
-            <div
-              key={badge.id}
-              className={cn(
-                "px-2 py-1 rounded-full text-xs font-medium text-white",
-                getBadgeRarityColor(badge.rarity)
-              )}
-              title={`${badge.name}: ${badge.description}`}
-            >
-              {badge.icon} {badge.name}
+      {/* Expandable Sections */}
+      <div className="space-y-4">
+        {/* Linked Addresses Section */}
+        <div className="bg-bg1 border border-border rounded-lg">
+          <button
+            onClick={() => toggleSection('linkedAddresses')}
+            className="w-full flex items-center justify-between p-4 text-left hover:bg-surface transition-colors"
+          >
+            <div className="flex items-center gap-2">
+              <Info className="w-4 h-4 text-textSecondary" />
+              <span className="font-medium text-text">Linked Addresses</span>
             </div>
-          ))}
-          {user.badges.length > 3 && (
-            <div className="px-2 py-1 bg-gray-600 rounded-full text-xs text-white">
-              +{user.badges.length - 3}
+            <ChevronDown
+              className={cn(
+                "w-4 h-4 text-textSecondary transition-transform",
+                expandedSections.linkedAddresses && "rotate-180"
+              )}
+            />
+          </button>
+          {expandedSections.linkedAddresses && (
+            <div className="px-4 pb-4 border-t border-border">
+              <div className="pt-4 text-sm text-textSecondary">
+                {user.addresses ? (
+                  <div className="space-y-2">
+                    <div className="bg-surface border border-border rounded-lg p-3">
+                      <span className="font-mono text-text break-all">{user.addresses}</span>
+                    </div>
+                  </div>
+                ) : (
+                  <span>No linked addresses found</span>
+                )}
+              </div>
             </div>
           )}
         </div>
-      </div>
 
-      {/* Social Connections */}
-      <div className="mb-4">
-        <div className="flex items-center gap-2 mb-2">
-          <span className="text-sm text-textSecondary">Social</span>
-        </div>
-        <div className="flex gap-2">
-          {user.socialConnections.slice(0, 3).map((social, index) => (
-            <div
-              key={index}
-              className={cn(
-                "w-8 h-8 rounded-full flex items-center justify-center text-white text-sm",
-                social.verified ? "bg-green-500" : "bg-gray-500"
-              )}
-              title={`${social.platform}: ${social.username}${social.verified ? ' (Verified)' : ''}`}
-            >
-              {social.platform === "twitter" && "𝕏"}
-              {social.platform === "discord" && "📱"}
-              {social.platform === "github" && "🐙"}
-              {social.platform === "telegram" && "📬"}
-              {social.platform === "website" && "🌐"}
+        {/* Text Records Section */}
+        <div className="bg-bg1 border border-border rounded-lg">
+          <button
+            onClick={() => toggleSection('textRecords')}
+            className="w-full flex items-center justify-between p-4 text-left hover:bg-surface transition-colors"
+          >
+            <div className="flex items-center gap-2">
+              <Info className="w-4 h-4 text-textSecondary" />
+              <span className="font-medium text-text">Text Records</span>
             </div>
-          ))}
-          {user.socialConnections.length > 3 && (
-            <div className="w-8 h-8 bg-gray-600 rounded-full flex items-center justify-center text-white text-xs">
-              +{user.socialConnections.length - 3}
+            <ChevronDown
+              className={cn(
+                "w-4 h-4 text-textSecondary transition-transform",
+                expandedSections.textRecords && "rotate-180"
+              )}
+            />
+          </button>
+          {expandedSections.textRecords && (
+            <div className="px-4 pb-4 border-t border-border">
+              <div className="pt-4 text-sm text-textSecondary">
+                <span>No text records found</span>
+              </div>
             </div>
           )}
         </div>
-      </div>
-
-      {/* Footer */}
-      <div className="flex justify-between items-center text-xs text-textSecondary">
-        <span>Joined {formatDate(user.joinDate)}</span>
-        <span>Last active {formatDate(user.lastActive)}</span>
       </div>
     </div>
   );
