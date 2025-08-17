@@ -1,15 +1,27 @@
 import express from "express";
 import fetch from "node-fetch";
 import dotenv from "dotenv";
+import mongoose from "mongoose";
+import connectDB from "./db/connectdb";
+import authRoutes from "./routes/auth";
 
 dotenv.config(); // Load variables from .env
 
 const app = express();
 const PORT = process.env.APP_PORT ?? 8000;
+const MONGO_URI = process.env.MONGO_URI ?? "mongodb://localhost:27017/hyperliquid";
 
-const HLNAMES_API_KEY = process.env.HLNAMES_API_KEY!;
-const SUPABASE_URL = process.env.SUPABASE_URL!;
-const SUPABASE_KEY = process.env.SUPABASE_KEY!;
+// Check for required environment variables
+const HLNAMES_API_KEY = process.env.HLNAMES_API_KEY || 'dummy_key_for_development';
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://dummy.supabase.co';
+const SUPABASE_KEY = process.env.SUPABASE_KEY || 'dummy_key_for_development';
+
+// Log environment status
+console.log('🔧 Environment Variables Status:');
+console.log('📍 MONGO_URI:', process.env.MONGO_URI ? '✅ Set' : '❌ Missing');
+console.log('📍 HLNAMES_API_KEY:', HLNAMES_API_KEY !== 'dummy_key_for_development' ? '✅ Set' : '⚠️ Using dummy key');
+console.log('📍 SUPABASE_URL:', SUPABASE_URL !== 'https://dummy.supabase.co' ? '✅ Set' : '⚠️ Using dummy URL');
+console.log('📍 SUPABASE_KEY:', SUPABASE_KEY !== 'dummy_key_for_development' ? '✅ Set' : '⚠️ Using dummy key');
 
 // CORS middleware to allow cross-origin requests
 app.use((req, res, next) => {
@@ -26,6 +38,44 @@ app.use((req, res, next) => {
 });
 
 app.use(express.json());
+
+// Connect to MongoDB with error handling (but don't exit)
+connectDB(MONGO_URI).catch((error) => {
+  console.error('❌ Failed to connect to MongoDB:', error);
+  console.error('⚠️  Server will continue running without database connection');
+  console.error('⚠️  API endpoints will return database errors until connection is fixed');
+});
+
+// Health check endpoint (before routes)
+app.get('/health', (req, res) => {
+  const dbStatus = mongoose.connection.readyState === 1 ? 'connected' : 'disconnected';
+  res.json({ 
+    status: 'ok', 
+    timestamp: new Date().toISOString(),
+    mongodb: dbStatus,
+    server: 'running',
+    endpoints: {
+      health: '/health',
+      auth: '/api/auth/*',
+      hlname: '/hlname/:domain'
+    }
+  });
+});
+
+// Database connection check middleware
+const checkDBConnection = (req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (mongoose.connection.readyState !== 1) {
+    return res.status(503).json({ 
+      error: 'Database not connected',
+      message: 'Please check MongoDB connection and try again',
+      status: 'database_error'
+    });
+  }
+  next();
+};
+
+// Routes with database check
+app.use('/api/auth', checkDBConnection, authRoutes);
 
 async function getHLNameDetails(domain: string) {
   const hashRes = await fetch(
@@ -68,8 +118,24 @@ app.get("/hlname/:domain", async (req, res) => {
   }
 });
 
+// Global error handler
+app.use((error: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  console.error('❌ Unhandled error:', error);
+  res.status(500).json({ 
+    error: 'Internal server error',
+    message: error.message || 'Something went wrong'
+  });
+});
+
+// 404 handler
+app.use('*', (req, res) => {
+  res.status(404).json({ error: 'Endpoint not found' });
+});
+
 app.listen(PORT, () => {
   console.log(`🚀 Server running at http://localhost:${PORT}`);
+  console.log(`🔗 Health check: http://localhost:${PORT}/health`);
+  console.log(`📚 API docs: http://localhost:${PORT}/api/auth/*`);
 });
     
 
@@ -125,7 +191,7 @@ app.listen(PORT, () => {
 //     throw new Error(
 //       `NameHash API error: ${hashRes.status} ${hashRes.statusText} - ${errorBody}`
 //     );
-//   }
+//   }  
 
 //   const { nameHash } = (await hashRes.json()) as { nameHash: string };
 
@@ -198,3 +264,7 @@ app.listen(PORT, () => {
 // app.listen(config.port, () => {
 //   console.log(`🚀 Server running at http://localhost:${config.port}`);
 // });
+
+
+
+// mongodb+srv://<db_username>:<db_password>@hyperliquiddescription.lan4vkc.mongodb.net/?retryWrites=true&w=majority&appName=HyperLiquidDescription

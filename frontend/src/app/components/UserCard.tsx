@@ -75,9 +75,9 @@ export function UserCard({ user, onClick }: UserCardProps) {
             </div>
           </div>
           <div className="text-right">
-            <div className={cn("text-lg font-semibold", getStatusColor(user.isOnboarded))}>
-              {getStatusText(user.isOnboarded)}
-            </div>
+                      <div className={cn("text-lg font-semibold", getStatusColor(user.isOnboarded || false))}>
+            {getStatusText(user.isOnboarded || false)}
+          </div>
           </div>
         </div>
 
@@ -110,11 +110,10 @@ export function UserCard({ user, onClick }: UserCardProps) {
               {user.expiration ? formatExpiration(user.expiration) : "N/A"}
             </span>
           </div>
-    <div className="text-red-500">If this is red, Tailwind works 🎉</div>
 
           {/* Registration Note */}
           <div className="text-sm text-textSecondary bg-bg1 border border-border rounded-lg p-3">
-            {user.isOnboarded
+            {(user.isOnboarded || false)
               ? "This name is active and fully onboarded to the Hyperliquid ecosystem."
               : "Someone else registered this name. You can register it if they don't renew it."
             }
@@ -142,13 +141,6 @@ export function UserCard({ user, onClick }: UserCardProps) {
         </div>
       </div>
 
-  {/* Redirect Button */}
-
-            <Link href="/form">
-  <button className="px-4 py-2 bg-blue-600 text-white rounded-lg">
-    Add Your Data
-  </button>
-</Link>
 
 
       {/* Expandable Sections */}
@@ -173,10 +165,10 @@ export function UserCard({ user, onClick }: UserCardProps) {
           {expandedSections.linkedAddresses && (
             <div className="px-4 pb-4 border-t border-border">
               <div className="pt-4 text-sm text-textSecondary">
-                {user.addresses ? (
+                {user.address ? (
                   <div className="space-y-2">
                     <div className="bg-surface border border-border rounded-lg p-3">
-                      <span className="font-mono text-text break-all">{user.addresses}</span>
+                      <span className="font-mono text-text break-all">{user.address}</span>
                     </div>
                   </div>
                 ) : (

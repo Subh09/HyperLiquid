@@ -392,6 +392,7 @@ export function WalletConnect() {
               <button
                 onClick={() => setShowSlidePanel(false)}
                 className="p-2 hover:bg-bg1 rounded-lg transition-colors"
+                title="Close panel"
               >
                 <X className="w-5 h-5 text-textSecondary" />
               </button>

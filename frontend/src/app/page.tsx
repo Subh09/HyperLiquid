@@ -6,6 +6,7 @@ import { UserCard } from "./components/UserCard";
 import { SearchBar } from "./components/SearchBar";
 import { WalletConnect } from "./components/WalletConnect";
 import { ThemeToggle } from "./components/ThemeToggle";
+import { AuthenticationFlow } from "./components/AuthenticationFlow";
 import { HLNameResponse, UserFromAPI } from "./types/types";
 
 export default function Home() {
@@ -14,6 +15,7 @@ export default function Home() {
   const [selectedUser, setSelectedUser] = useState<UserFromAPI | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   // Function to search .hl names via the real API
   async function handleSearch(query: string) {
@@ -27,7 +29,7 @@ export default function Home() {
 
     try {
       // Call the real API endpoint
-      const res = await fetch(`http://localhost:8000/hlname/${query}`);
+      const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000'}/hlname/${query}`);
 
       if (!res.ok) {
         if (res.status === 404) {
@@ -103,6 +105,32 @@ export default function Home() {
   const handleUserSelect = (user: UserFromAPI) => {
     setSelectedUser(user);
   };
+
+  // Handle authentication completion
+  const handleAuthenticationComplete = () => {
+    setIsAuthenticated(true);
+  };
+
+  // Show authentication flow if not authenticated
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-background text-text">
+        <header className="sticky top-0 z-20 bg-surface border-b border-border backdrop-blur">
+          <div className="container mx-auto py-4 flex justify-between items-center">
+            <div>
+              <h1 className="text-xl font-bold bg-gradient-to-r from-primary to-primaryHover bg-clip-text text-transparent">Hyperliquid Identity</h1>
+              <span className="text-sm text-textSecondary font-medium">.hl Dashboard</span>
+            </div>
+            <div className="flex items-center gap-4">
+              <ThemeToggle />
+              <WalletConnect />
+            </div>
+          </div>
+        </header>
+        <AuthenticationFlow onComplete={handleAuthenticationComplete} />
+      </div>
+    );
+  }
 
   return (
     <main className="min-h-screen bg-background text-text">
