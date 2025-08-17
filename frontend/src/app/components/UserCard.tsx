@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { UserFromAPI } from "../types/types";
 import { cn } from "../utils/cn";
 import { ChevronDown, ExternalLink, Info } from "lucide-react";
+import Link from "next/link";
+
 
 interface UserCardProps {
   user: UserFromAPI;
@@ -58,7 +60,7 @@ export function UserCard({ user, onClick }: UserCardProps) {
           </div>
         </div>
       </div>
-
+      
       {/* Main Name Card */}
       <div className="bg-bg1 border border-border rounded-lg p-6 mb-6">
         {/* Name and Status Row */}
@@ -108,6 +110,7 @@ export function UserCard({ user, onClick }: UserCardProps) {
               {user.expiration ? formatExpiration(user.expiration) : "N/A"}
             </span>
           </div>
+    <div className="text-red-500">If this is red, Tailwind works 🎉</div>
 
           {/* Registration Note */}
           <div className="text-sm text-textSecondary bg-bg1 border border-border rounded-lg p-3">
@@ -138,6 +141,15 @@ export function UserCard({ user, onClick }: UserCardProps) {
           </div>
         </div>
       </div>
+
+  {/* Redirect Button */}
+
+            <Link href="/form">
+  <button className="px-4 py-2 bg-blue-600 text-white rounded-lg">
+    Add Your Data
+  </button>
+</Link>
+
 
       {/* Expandable Sections */}
       <div className="space-y-4">
