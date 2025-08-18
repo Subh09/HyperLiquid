@@ -383,7 +383,7 @@ export function WalletConnect() {
 
           {/* Slide Panel */}
           <div className={cn(
-            "fixed right-0 top-0 h-full w-96 max-w-[90vw] bg-surface border-l border-border shadow-2xl z-50 transform transition-transform duration-300 ease-in-out",
+            "fixed right-0 top-0 h-[90vh] w-96 max-w-[90vw] bg-surface border-l border-border shadow-2xl z-50 transform transition-transform duration-300 ease-in-out",
             showSlidePanel ? "translate-x-0" : "translate-x-full"
           )}>
             {/* Panel Header */}
