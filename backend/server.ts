@@ -9,7 +9,7 @@ dotenv.config(); // Load variables from .env
 
 const app = express();
 const PORT = process.env.APP_PORT ?? 8000;
-const MONGO_URI = process.env.MONGO_URI ?? "mongodb://localhost:27017/hyperliquid";
+const MONGO_URI = process.env.MONGO_URI ?? "mongodb://localhost:27017/hlData";
 
 // Check for required environment variables
 const HLNAMES_API_KEY = process.env.HLNAMES_API_KEY || 'dummy_key_for_development';
