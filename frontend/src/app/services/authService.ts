@@ -182,8 +182,41 @@ class AuthService {
     }
   }
 
-  // Note: Message signing and verification methods removed for simplicity
-  // These can be implemented later using the appropriate Web3 library
+  // Get profile by .hl username
+  async getProfileByHLName(hlUsername: string): Promise<{ exists: boolean; user?: UserProfile }> {
+    try {
+      const response = await fetch(`${this.baseURL}/profile-by-hl/${encodeURIComponent(hlUsername)}`);
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to fetch profile');
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Profile by HL name error:', error);
+      throw error;
+    }
+  }
+
+  // Delete user profile
+  async deleteProfile(walletAddress: string): Promise<{ success: boolean }> {
+    try {
+      const response = await fetch(`${this.baseURL}/profile/${walletAddress}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to delete profile');
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Profile delete error:', error);
+      throw error;
+    }
+  }
 }
 
 export const authService = new AuthService();

@@ -229,6 +229,64 @@ router.get('/check-wallet/:walletAddress', async (req, res) => {
   }
 });
 
+// GET /api/auth/profile-by-hl/:hlUsername - Get full profile by .hl username
+router.get('/profile-by-hl/:hlUsername', async (req, res) => {
+  try {
+    const { hlUsername } = req.params;
+
+    const user = await User.findOne({ hlUsername });
+
+    if (!user) {
+      return res.json({ exists: false, message: 'No profile data found for this .hl username' });
+    }
+
+    res.json({
+      exists: true,
+      user: {
+        id: user._id,
+        walletAddress: user.walletAddress,
+        hlUsername: user.hlUsername,
+        displayName: user.displayName,
+        email: user.email,
+        bio: user.bio,
+        avatar: user.avatar,
+        socialLinks: user.socialLinks,
+        tradingPreferences: user.tradingPreferences,
+        verificationStatus: user.verificationStatus,
+        createdAt: user.createdAt,
+        lastLogin: user.lastLogin
+      }
+    });
+  } catch (error) {
+    console.error('Profile by HL username error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// DELETE /api/auth/profile/:walletAddress - Delete user profile data
+router.delete('/profile/:walletAddress', async (req, res) => {
+  try {
+    const { walletAddress } = req.params;
+
+    if (!walletAddress || !/^0x[a-fA-F0-9]{40}$/.test(walletAddress)) {
+      return res.status(400).json({ error: 'Invalid wallet address format' });
+    }
+
+    const user = await User.findOne({ walletAddress: walletAddress.toLowerCase() });
+
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    await User.findOneAndDelete({ walletAddress: walletAddress.toLowerCase() });
+
+    res.json({ success: true, message: 'Profile deleted successfully' });
+  } catch (error) {
+    console.error('Profile delete error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 // GET /api/auth/search-hl/:username - Search for HL username
 router.get('/search-hl/:username', async (req, res) => {
   try {

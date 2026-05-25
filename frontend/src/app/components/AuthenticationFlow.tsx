@@ -256,7 +256,7 @@ export function AuthenticationFlow({ onComplete }: AuthenticationFlowProps) {
       <div>
         <h2 className="text-2xl font-bold text-text mb-2">Checking Your Profile</h2>
         <p className="text-textSecondary">
-          We're checking if you have an existing profile...
+          We&apos;re checking if you have an existing profile...
         </p>
       </div>
     </div>
