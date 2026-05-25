@@ -204,6 +204,10 @@ class AuthService {
     try {
       const response = await fetch(`${this.baseURL}/profile/${walletAddress}`, {
         method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ callerAddress: walletAddress }),
       });
 
       if (!response.ok) {

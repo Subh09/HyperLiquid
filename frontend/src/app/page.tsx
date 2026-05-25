@@ -175,7 +175,7 @@ export default function Home() {
 
         {/* Person Details Box - shown below API results when a search has been performed */}
         {lastSearchedHLName && !loading && filtered.length > 0 && (
-          <PersonDetailsBox hlName={lastSearchedHLName} />
+          <PersonDetailsBox hlName={lastSearchedHLName} ownerAddress={filtered[0]?.owner} />
         )}
       </section>
       {selectedUser && (

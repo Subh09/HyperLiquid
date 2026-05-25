@@ -264,12 +264,18 @@ router.get('/profile-by-hl/:hlUsername', async (req, res) => {
 });
 
 // DELETE /api/auth/profile/:walletAddress - Delete user profile data
+// Requires callerAddress in request body to verify the caller owns the wallet
 router.delete('/profile/:walletAddress', async (req, res) => {
   try {
     const { walletAddress } = req.params;
+    const { callerAddress } = req.body;
 
     if (!walletAddress || !/^0x[a-fA-F0-9]{40}$/.test(walletAddress)) {
       return res.status(400).json({ error: 'Invalid wallet address format' });
+    }
+
+    if (!callerAddress || callerAddress.toLowerCase() !== walletAddress.toLowerCase()) {
+      return res.status(403).json({ error: 'Unauthorized: caller does not own this profile' });
     }
 
     const user = await User.findOne({ walletAddress: walletAddress.toLowerCase() });

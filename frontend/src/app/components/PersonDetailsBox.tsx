@@ -17,11 +17,12 @@ import {
 
 interface PersonDetailsBoxProps {
   hlName: string;
+  ownerAddress?: string;
 }
 
 type ViewState = "not_logged_in" | "loading" | "no_data" | "has_data" | "editing" | "adding" | "error";
 
-export function PersonDetailsBox({ hlName }: PersonDetailsBoxProps) {
+export function PersonDetailsBox({ hlName, ownerAddress }: PersonDetailsBoxProps) {
   const [mounted, setMounted] = useState(false);
   const [viewState, setViewState] = useState<ViewState>("not_logged_in");
   const [walletAddress, setWalletAddress] = useState<string | null>(null);
@@ -168,13 +169,15 @@ export function PersonDetailsBox({ hlName }: PersonDetailsBoxProps) {
       {viewState === "no_data" && (
         <div className="text-center py-8">
           <p className="text-textSecondary text-sm mb-4">No details added yet.</p>
-          <button
-            onClick={() => setViewState("adding")}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primaryHover text-white text-sm font-medium rounded-lg transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-            Add Details
-          </button>
+          {(!ownerAddress || (walletAddress && ownerAddress.toLowerCase() === walletAddress.toLowerCase())) && (
+            <button
+              onClick={() => setViewState("adding")}
+              className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primaryHover text-white text-sm font-medium rounded-lg transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              Add Details
+            </button>
+          )}
         </div>
       )}
 
