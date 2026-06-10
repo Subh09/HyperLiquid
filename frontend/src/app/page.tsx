@@ -1,26 +1,27 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { UserModal } from "./components/UserModal";
 import { UserCard } from "./components/UserCard";
 import { SearchBar } from "./components/SearchBar";
 import { WalletConnect } from "./components/WalletConnect";
 import { ThemeToggle } from "./components/ThemeToggle";
-import { AuthenticationFlow } from "./components/AuthenticationFlow";
+import { PersonDetailsBox } from "./components/PersonDetailsBox";
 import { HLNameResponse, UserFromAPI } from "./types/types";
 
 export default function Home() {
-  const [users, setUsers] = useState<UserFromAPI[]>([]);
+  const [users] = useState<UserFromAPI[]>([]);
   const [filtered, setFiltered] = useState<UserFromAPI[]>([]);
   const [selectedUser, setSelectedUser] = useState<UserFromAPI | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [lastSearchedHLName, setLastSearchedHLName] = useState<string | null>(null);
 
   // Function to search .hl names via the real API
   async function handleSearch(query: string) {
     if (!query) {
       setFiltered(users);
+      setLastSearchedHLName(null);
       return;
     }
 
@@ -34,6 +35,7 @@ export default function Home() {
       if (!res.ok) {
         if (res.status === 404) {
           setFiltered([]); // No user found
+          setLastSearchedHLName(null);
           return;
         }
         throw new Error(`HTTP ${res.status}: ${res.statusText}`);
@@ -58,7 +60,7 @@ export default function Home() {
           }
         ],
         reputation: {
-          score: Math.floor(Math.random() * 1000) + 100, // Generate random score for demo
+          score: Math.floor(Math.random() * 1000) + 100,
           level: Math.floor(Math.random() * 10) + 1,
           tradingVolume: "$0",
           transactionCount: 0,
@@ -92,10 +94,12 @@ export default function Home() {
       };
 
       setFiltered([apiUser]);
+      setLastSearchedHLName(apiData.name);
     } catch (err) {
       console.error("API lookup error:", err);
       setError(err instanceof Error ? err.message : "Failed to fetch user data");
       setFiltered([]);
+      setLastSearchedHLName(null);
     } finally {
       setLoading(false);
     }
@@ -105,32 +109,6 @@ export default function Home() {
   const handleUserSelect = (user: UserFromAPI) => {
     setSelectedUser(user);
   };
-
-  // Handle authentication completion
-  const handleAuthenticationComplete = () => {
-    setIsAuthenticated(true);
-  };
-
-  // Show authentication flow if not authenticated
-  if (!isAuthenticated) {
-    return (
-      <div className="min-h-screen bg-background text-text">
-        <header className="sticky top-0 z-20 bg-surface border-b border-border backdrop-blur">
-          <div className="container mx-auto py-4 flex justify-between items-center">
-            <div>
-              <h1 className="text-xl font-bold bg-gradient-to-r from-primary to-primaryHover bg-clip-text text-transparent">Hyperliquid Identity</h1>
-              <span className="text-sm text-textSecondary font-medium">.hl Dashboard</span>
-            </div>
-            <div className="flex items-center gap-4">
-              <ThemeToggle />
-              <WalletConnect />
-            </div>
-          </div>
-        </header>
-        <AuthenticationFlow onComplete={handleAuthenticationComplete} />
-      </div>
-    );
-  }
 
   return (
     <main className="min-h-screen bg-background text-text">
@@ -184,7 +162,7 @@ export default function Home() {
           {filtered.length === 0 && !loading && (
             <div className="col-span-full text-center py-12">
               <h3>No users found</h3>
-              <p>Try searching for a .hl name (e.g., "loop.hl")</p>
+              <p>Try searching for a .hl name (e.g., &quot;loop.hl&quot;)</p>
             </div>
           )}
           {loading && (
@@ -194,6 +172,11 @@ export default function Home() {
             </div>
           )}
         </div>
+
+        {/* Person Details Box - shown below API results when a search has been performed */}
+        {lastSearchedHLName && !loading && filtered.length > 0 && (
+          <PersonDetailsBox hlName={lastSearchedHLName} ownerAddress={filtered[0]?.owner} />
+        )}
       </section>
       {selectedUser && (
         <UserModal user={selectedUser} onClose={() => setSelectedUser(null)} />
@@ -222,7 +205,7 @@ export default function Home() {
           </div>
         </div>
         <div className="border-t border-border text-center text-textSecondary mt-4 pt-2 text-sm">
-          © 2024 Hyperliquid Identity Dashboard. Built for the community.
+          &copy; 2024 Hyperliquid Identity Dashboard. Built for the community.
         </div>
       </footer>
     </main>
